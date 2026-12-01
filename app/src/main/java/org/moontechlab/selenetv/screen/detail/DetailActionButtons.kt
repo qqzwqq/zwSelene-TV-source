@@ -11,6 +11,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -52,9 +55,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 
 // 焦点态 = 黑白反色：聚焦时白底黑字，非聚焦时半透明白底白字
@@ -166,19 +167,14 @@ private fun LoadingActionPill(modifier: Modifier = Modifier) {
         label = "loading_pill_scale",
     )
     val textColor = Color.White.copy(alpha = if (focused) 0.95f else 0.6f)
-    Surface(
-        onClick = {},
+    Box(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(ButtonHeight),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        shape = ClickableSurfaceDefaults.shape(shape = ButtonShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = UnfocusedBg,
-            // 聚焦不做黑白反色（区别于可操作按钮），只提亮一档，表明仍在加载
-            focusedContainerColor = Color.White.copy(alpha = 0.3f),
-        ),
+            .height(ButtonHeight)
+            .clip(ButtonShape)
+            .background(if (focused) Color.White.copy(alpha = 0.3f) else UnfocusedBg)
+            .focusable()
     ) {
         Row(
             modifier = Modifier.fillMaxHeight().padding(horizontal = 24.dp),
@@ -253,18 +249,15 @@ private fun PillActionButton(
         label = "pill_scale",
     )
     val fg = if (focused) FocusedFg else UnfocusedFg
-    Surface(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(ButtonHeight),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        shape = ClickableSurfaceDefaults.shape(shape = ButtonShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = UnfocusedBg,
-            focusedContainerColor = FocusedBg,
-        ),
+            .height(ButtonHeight)
+            .clip(ButtonShape)
+            .background(if (focused) FocusedBg else UnfocusedBg)
+            .clickable(onClick = onClick)
+            .focusable()
     ) {
         Row(
             modifier = Modifier.fillMaxHeight().padding(horizontal = 24.dp),
@@ -307,18 +300,15 @@ private fun ContinueActionButton(
     )
     val fg = if (focused) FocusedFg else UnfocusedFg
     val label = if (episode != null) "继续 · 第 $episode 集" else "继续播放"
-    Surface(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(ButtonHeight),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        shape = ClickableSurfaceDefaults.shape(shape = ButtonShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = UnfocusedBg,
-            focusedContainerColor = FocusedBg,
-        ),
+            .height(ButtonHeight)
+            .clip(ButtonShape)
+            .background(if (focused) FocusedBg else UnfocusedBg)
+            .clickable(onClick = onClick)
+            .focusable()
     ) {
         Box(modifier = Modifier.fillMaxHeight()) {
             // Row 决定按钮宽度（贴合文案）
@@ -364,18 +354,15 @@ private fun IconActionButton(
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
         label = "icon_scale",
     )
-    Surface(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .size(ButtonHeight),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        shape = ClickableSurfaceDefaults.shape(shape = ButtonShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = UnfocusedBg,
-            focusedContainerColor = FocusedBg,
-        ),
+            .size(ButtonHeight)
+            .clip(ButtonShape)
+            .background(if (focused) FocusedBg else UnfocusedBg)
+            .clickable(onClick = onClick)
+            .focusable()
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
