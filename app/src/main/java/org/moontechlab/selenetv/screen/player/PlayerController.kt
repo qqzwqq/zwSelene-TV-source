@@ -135,7 +135,7 @@ class PlayerController(
     }
 
     @Composable
-    override fun VideoSurface(modifier: Modifier) {
+    override fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit) {
         // texture_view 背景的 PlayerView：视频随覆盖层一起淡出（见 R.layout.player_view_texture）。
         AndroidView(
             factory = { ctx ->
@@ -143,6 +143,11 @@ class PlayerController(
                     .inflate(org.moontechlab.selenetv.R.layout.player_view_texture, null) as PlayerView)
                     .apply {
                         useController = false
+                        // 与 MPV SurfaceView 保持一致：视频画面点击只唤醒 Compose 控制条，不吞掉原生事件。
+                        setOnTouchListener { _, event ->
+                            if (event.actionMasked == android.view.MotionEvent.ACTION_UP) onUserInteraction()
+                            false
+                        }
                         player = exo
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
                         resizeMode = exoResizeMode(this@PlayerController.resizeMode)
