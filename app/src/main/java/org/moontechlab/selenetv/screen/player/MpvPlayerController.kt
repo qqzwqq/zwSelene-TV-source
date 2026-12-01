@@ -244,18 +244,31 @@ class MpvPlayerController(
                     // 鼠标设备还可能额外发送 ACTION_BUTTON_PRESS/RELEASE。
                     isClickable = true
                     setOnTouchListener { _, event ->
+                        // 触摸屏/部分鼠标驱动把主键点击映射为 TouchEvent。
                         when (event.actionMasked) {
                             android.view.MotionEvent.ACTION_DOWN -> {
                                 onUserInteraction()
                                 true
                             }
-                            android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
-                                if ((event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) onUserInteraction()
-                                true
-                            }
-                            android.view.MotionEvent.ACTION_BUTTON_RELEASE,
                             android.view.MotionEvent.ACTION_UP,
                             android.view.MotionEvent.ACTION_CANCEL -> true
+                            else -> false
+                        }
+                    }
+                    // Android 鼠标的 BUTTON_PRESS/RELEASE 属于 GenericMotionEvent，
+                    // 不会进入 OnTouchListener；电视盒/WSA 的鼠标常走这条分发路径。
+                    setOnGenericMotionListener { _, event ->
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
+                                if ((event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) {
+                                    onUserInteraction()
+                                    true
+                                } else false
+                            }
+                            android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
+                                (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0
+                            }
+                            // 滚轮与悬停不消费，保留原生行为。
                             else -> false
                         }
                     }
