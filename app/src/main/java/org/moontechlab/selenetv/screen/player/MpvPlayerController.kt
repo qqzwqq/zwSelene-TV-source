@@ -234,10 +234,16 @@ class MpvPlayerController(
     }
 
     @Composable
-    override fun VideoSurface(modifier: Modifier) {
+    override fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit) {
         AndroidView(
             factory = { ctx ->
                 SurfaceView(ctx).apply {
+                    // SurfaceView 位于 Android 原生视频层，Compose 的 pointerInput/clickable 无法可靠收到其上的鼠标点击。
+                    // 在视频视图本身监听主点击抬起，只唤醒 OSD；返回 false，不吞掉原生触摸/鼠标事件。
+                    setOnTouchListener { _, event ->
+                        if (event.actionMasked == android.view.MotionEvent.ACTION_UP) onUserInteraction()
+                        false
+                    }
                     holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {
                             if (released) return
