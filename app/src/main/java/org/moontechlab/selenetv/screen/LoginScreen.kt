@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -541,46 +542,55 @@ private fun LoginButton(
     leftFocusRequester: FocusRequester? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
 
     val textColor = when {
         !enabled -> TextGray
         isFocused -> Color.White
         else -> Color(0xFF4CAF50)
     }
+    val containerColor = when {
+        !enabled -> Color(0x22FFFFFF)
+        isFocused -> LoginButtonBgFocused
+        else -> LoginButtonBg
+    }
 
-    Surface(
-        onClick = { if (enabled) onClick() },
+    // 登录按钮使用 Foundation clickable，而不是 TV Material3 Surface 的 tvClickable。
+    // tvClickable 在部分桌面/电视鼠标输入环境下可能只响应遥控器 OK 键；
+    // foundation clickable 同时处理鼠标左键、触摸和键盘确认。
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .focusProperties {
                 if (upFocusRequester != null) up = upFocusRequester
                 if (downFocusRequester != null) down = downFocusRequester
-                // 暗门：登录按钮 left → 左下角的品牌点（相对布局上确实在左边）
                 if (leftFocusRequester != null) left = leftFocusRequester
                 else left = FocusRequester.Cancel
                 right = FocusRequester.Cancel
             }
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (enabled) LoginButtonBg else Color(0x22FFFFFF),
-            focusedContainerColor = if (enabled) LoginButtonBgFocused else Color(0x33FFFFFF)
-        )
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = textColor
+            .onFocusChanged { isFocused = it.isFocused }
+            .graphicsLayer {
+                val scale = if (isFocused) 1.02f else 1f
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .background(containerColor)
+            .border(
+                width = if (isFocused) 2.dp else 1.dp,
+                color = if (isFocused) Color(0xFF4CAF50) else Color(0xFF444444),
+                shape = shape
             )
-        }
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = textColor
+        )
     }
 }
 
