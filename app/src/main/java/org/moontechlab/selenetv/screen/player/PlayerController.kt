@@ -144,9 +144,23 @@ class PlayerController(
                     .apply {
                         useController = false
                         // 与 MPV SurfaceView 保持一致：视频画面点击只唤醒 Compose 控制条，不吞掉原生事件。
+                        // 与 MPV 一样，接管按下事件以确保鼠标按键序列能到达监听器。
+                        isClickable = true
                         setOnTouchListener { _, event ->
-                            if (event.actionMasked == android.view.MotionEvent.ACTION_UP) onUserInteraction()
-                            false
+                            when (event.actionMasked) {
+                                android.view.MotionEvent.ACTION_DOWN -> {
+                                    onUserInteraction()
+                                    true
+                                }
+                                android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
+                                    if ((event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) onUserInteraction()
+                                    true
+                                }
+                                android.view.MotionEvent.ACTION_BUTTON_RELEASE,
+                                android.view.MotionEvent.ACTION_UP,
+                                android.view.MotionEvent.ACTION_CANCEL -> true
+                                else -> false
+                            }
                         }
                         player = exo
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
