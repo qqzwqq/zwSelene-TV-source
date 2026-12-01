@@ -240,9 +240,24 @@ class MpvPlayerController(
                 SurfaceView(ctx).apply {
                     // SurfaceView 位于 Android 原生视频层，Compose 的 pointerInput/clickable 无法可靠收到其上的鼠标点击。
                     // 在视频视图本身监听主点击抬起，只唤醒 OSD；返回 false，不吞掉原生触摸/鼠标事件。
+                    // SurfaceView 是原生窗口：必须接管按下事件，才能稳定收到后续抬起；
+                    // 鼠标设备还可能额外发送 ACTION_BUTTON_PRESS/RELEASE。
+                    isClickable = true
                     setOnTouchListener { _, event ->
-                        if (event.actionMasked == android.view.MotionEvent.ACTION_UP) onUserInteraction()
-                        false
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_DOWN -> {
+                                onUserInteraction()
+                                true
+                            }
+                            android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
+                                if ((event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) onUserInteraction()
+                                true
+                            }
+                            android.view.MotionEvent.ACTION_BUTTON_RELEASE,
+                            android.view.MotionEvent.ACTION_UP,
+                            android.view.MotionEvent.ACTION_CANCEL -> true
+                            else -> false
+                        }
                     }
                     holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {
