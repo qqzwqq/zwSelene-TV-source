@@ -239,9 +239,7 @@ class MpvPlayerController(
             factory = { ctx ->
                 SurfaceView(ctx).apply {
                     // SurfaceView 位于 Android 原生视频层，Compose 的 pointerInput/clickable 无法可靠收到其上的鼠标点击。
-                    // 在视频视图本身监听主点击抬起，只唤醒 OSD；返回 false，不吞掉原生触摸/鼠标事件。
-                    // SurfaceView 是原生窗口：必须接管按下事件，才能稳定收到后续抬起；
-                    // 鼠标设备还可能额外发送 ACTION_BUTTON_PRESS/RELEASE。
+                    // 触摸点击走 OnTouchListener；鼠标主键还可能走独立的 GenericMotionEvent 分发路径。
                     isClickable = true
                     setOnTouchListener { _, event ->
                         // 触摸屏/部分鼠标驱动把主键点击映射为 TouchEvent。
