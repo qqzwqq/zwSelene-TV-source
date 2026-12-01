@@ -79,6 +79,8 @@ internal fun SpeedTestPill(
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(12.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (testing) {
                 MoonCrescentSpinner(modifier = Modifier.size(34.dp), color = fg)
