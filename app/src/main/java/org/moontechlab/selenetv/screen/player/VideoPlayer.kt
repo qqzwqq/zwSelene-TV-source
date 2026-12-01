@@ -37,7 +37,7 @@ interface VideoPlayer {
 
     /** 视频画面：各实现自行渲染（Exo→PlayerView；MPV→SurfaceView）。 */
     @Composable
-    fun VideoSurface(modifier: Modifier)
+    fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit = {})
 }
 
 enum class VideoResizeMode {
