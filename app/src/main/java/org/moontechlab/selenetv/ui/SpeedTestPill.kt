@@ -3,6 +3,9 @@ package org.moontechlab.selenetv.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,8 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import org.moontechlab.selenetv.screen.detail.MoonCrescentSpinner
 
@@ -61,24 +62,23 @@ internal fun SpeedTestPill(
     )
     val fg = if (focused) PillFocusedFg else Color.White
     val subFg = fg.copy(alpha = 0.55f)
-    Surface(
-        onClick = onClick,
+    Column(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .width(width)
-            .height(height),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = PillUnfocusedBg,
-            focusedContainerColor = PillFocusedBg,
-        ),
+            .height(height)
+            .background(
+                color = if (focused) PillFocusedBg else PillUnfocusedBg,
+                shape = RoundedCornerShape(12.dp),
+            )
+            .clickable(onClick = onClick)
+            .focusable(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(12.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (testing) {
                 MoonCrescentSpinner(modifier = Modifier.size(34.dp), color = fg)
