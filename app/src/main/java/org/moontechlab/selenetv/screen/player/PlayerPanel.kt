@@ -233,13 +233,19 @@ private fun PanelTabItem(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val tabShape = RoundedCornerShape(9.dp)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            onClick = onFocused,
+        // 点击与视觉层分离：外层使用 Foundation clickable 接收真实鼠标主键点击，
+        // 不再把点击同时交给 TV Surface 和 pointerInput 两套手势识别器。
+        Box(
             modifier = modifier
-                .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                // 使用与选集卡片、换源卡片相同的 TV Surface 点击机制，并保留鼠标点击补偿。
-                .mouseClickable(onFocused)
+                .clip(tabShape)
+                .background(if (focused) Color.White else Color.Transparent)
+                .clickable { onFocused() }
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (it.isFocused) onFocused()
+                }
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方内容网格丢焦
                 .focusProperties {
                     up = upTarget
@@ -247,28 +253,23 @@ private fun PanelTabItem(
                     if (isLast) right = FocusRequester.Cancel
                 }
                 .onKeyEvent { e ->
-                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) { onEnterContent(); true } else false
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) {
+                        onEnterContent()
+                        true
+                    } else false
                 }
-                .clip(RoundedCornerShape(9.dp)),
-            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(9.dp)),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = Color.White,
-            ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                .padding(horizontal = 18.dp, vertical = 8.dp),
         ) {
-            Box(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
-                Text(
-                    text = label,
-                    color = when {
-                        focused -> Color(0xFF0A0A0A)
-                        selected -> Color.White
-                        else -> Color.White.copy(alpha = 0.45f)
-                    },
-                    fontSize = 17.sp,
-                    fontWeight = if (selected || focused) FontWeight.W700 else FontWeight.W500,
-                )
-            }
+            Text(
+                text = label,
+                color = when {
+                    focused -> Color(0xFF0A0A0A)
+                    selected -> Color.White
+                    else -> Color.White.copy(alpha = 0.45f)
+                },
+                fontSize = 17.sp,
+                fontWeight = if (selected || focused) FontWeight.W700 else FontWeight.W500,
+            )
         }
         Spacer(modifier = Modifier.height(5.dp))
         Box(
