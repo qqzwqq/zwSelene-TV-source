@@ -59,8 +59,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -236,14 +234,12 @@ private fun PanelTabItem(
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
+        Surface(
+            onClick = onFocused,
             modifier = modifier
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .pointerInput(label) {
-                    detectTapGestures(onTap = { onFocused() })
-                }
-                // 与进度条使用同一套原始指针点击识别，直接处理电视鼠标左键抬起事件，
-                // 不依赖 clickable 的语义点击/焦点派发链路。
+                // 使用与选集卡片、换源卡片相同的 TV Surface 点击机制，并保留鼠标点击补偿。
+                .mouseClickable(onFocused)
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方内容网格丢焦
                 .focusProperties {
                     up = upTarget
@@ -253,22 +249,26 @@ private fun PanelTabItem(
                 .onKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) { onEnterContent(); true } else false
                 }
-                .focusable()
-                .clip(RoundedCornerShape(9.dp))
-                // 焦点态 = 实心白底（全场最高对比，与内容卡白描边焦点同源）；选中但未聚焦时无底，靠下划线标记
-                .background(if (focused) Color.White else Color.Transparent)
-                .padding(horizontal = 18.dp, vertical = 8.dp),
+                .clip(RoundedCornerShape(9.dp)),
+            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(9.dp)),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                focusedContainerColor = Color.White,
+            ),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         ) {
-            Text(
-                text = label,
-                color = when {
-                    focused -> Color(0xFF0A0A0A)
-                    selected -> Color.White
-                    else -> Color.White.copy(alpha = 0.45f)
-                },
-                fontSize = 17.sp,
-                fontWeight = if (selected || focused) FontWeight.W700 else FontWeight.W500,
-            )
+            Box(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+                Text(
+                    text = label,
+                    color = when {
+                        focused -> Color(0xFF0A0A0A)
+                        selected -> Color.White
+                        else -> Color.White.copy(alpha = 0.45f)
+                    },
+                    fontSize = 17.sp,
+                    fontWeight = if (selected || focused) FontWeight.W700 else FontWeight.W500,
+                )
+            }
         }
         Spacer(modifier = Modifier.height(5.dp))
         Box(
