@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -753,6 +754,8 @@ private fun YearSortButton(
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
             }
+            // TV Surface 的 onClick 不保证响应普通鼠标左键；原生 clickable 让历史词条可直接点击重搜。
+            .clickable(onClick = onClick)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
