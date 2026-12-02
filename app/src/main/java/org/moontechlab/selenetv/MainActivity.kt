@@ -6,8 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,10 +39,6 @@ class MainActivity : ComponentActivity() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activityScope = CoroutineScope(Dispatchers.Main)
-    // 只合并同一次物理按键经不同分发入口重复上报的事件，不抑制后续右键。
-    private var lastMouseBackEventTime = Long.MIN_VALUE
-    private var lastMouseBackDeviceId = -1
-
     @SuppressLint("GestureBackNavigation", "RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         // 在 super.onCreate 之前调整 density
@@ -92,47 +86,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppNavHost()
         }
-    }
-
-    /**
-     * 右键可能通过 ACTION_DOWN 或 ACTION_BUTTON_PRESS 上报。
-     * 不依赖释放事件清状态（部分遥控鼠标不会发送 BUTTON_RELEASE），
-     * 仅对按下事件触发返回，并用短时间窗口合并系统重复上报。
-     */
-    private fun handleMouseBack(event: MotionEvent): Boolean {
-        if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) return false
-
-        val secondaryPress = when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN ->
-                event.buttonState and MotionEvent.BUTTON_SECONDARY != 0
-            MotionEvent.ACTION_BUTTON_PRESS ->
-                event.actionButton == MotionEvent.BUTTON_SECONDARY ||
-                    (event.actionButton == 0 &&
-                        event.buttonState and MotionEvent.BUTTON_SECONDARY != 0)
-            else -> false
-        }
-        if (!secondaryPress) return false
-
-        val samePhysicalEvent = event.deviceId == lastMouseBackDeviceId &&
-            kotlin.math.abs(event.eventTime - lastMouseBackEventTime) <= 60L
-        if (!samePhysicalEvent) {
-            lastMouseBackEventTime = event.eventTime
-            lastMouseBackDeviceId = event.deviceId
-            onBackPressedDispatcher.onBackPressed()
-        }
-        return true
-    }
-
-    /**
-     * 左键、移动、悬停和滚轮仍交给 Android/Compose 原生分发；
-     * 这里只接管鼠标右键，作为与遥控器 BACK 相同的逐层返回操作。
-     */
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        return if (handleMouseBack(event)) true else super.dispatchTouchEvent(event)
-    }
-
-    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        return if (handleMouseBack(event)) true else super.dispatchGenericMotionEvent(event)
     }
 
     // 返回键完全自管（修复真机播放页返回失效，同时杜绝重复分发）：
