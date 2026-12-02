@@ -70,6 +70,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import org.moontechlab.selenetv.ui.mouseClickable
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.moontechlab.selenetv.model.SearchResult
@@ -235,6 +236,7 @@ private fun PanelTabItem(
         Box(
             modifier = modifier
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+                .mouseClickable(onEnterContent)
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方内容网格丢焦
                 .focusProperties {
                     up = upTarget
@@ -377,6 +379,7 @@ private fun UpNextCard(
         modifier = Modifier
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .focusProperties { up = upTarget; down = FocusRequester.Cancel }
             .width(184.dp)
@@ -556,6 +559,7 @@ private fun EpisodeChip(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 容器困焦，交给 onExitUp 走清焦+回交流程）；
             // 下行按「上」→ 走默认几何搜索上移到本列上行；下行按「下」→ 锁住（网格下方无目标）。
@@ -636,6 +640,7 @@ private fun SourceTile(
         modifier = modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 换源是 LazyRow，同样困焦：按「上」交给 onExitUp 走清焦+回交标签栏流程；「下」锁住。
             .onKeyEvent { e ->
