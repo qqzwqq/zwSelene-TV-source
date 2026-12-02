@@ -61,6 +61,7 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import org.moontechlab.selenetv.ui.mouseClickable
 import org.moontechlab.selenetv.service.DanmakuService.SourceMatch
 
 /** 弹幕显示区域选项。key 与 AppDataService 持久化值一致（off/third/half/full）。 */
@@ -132,6 +133,7 @@ fun DanmakuPillDuo(
             modifier = Modifier
                 .focusRequester(toggleFocus)
                 .onFocusChanged { toggleFocused = it.isFocused }
+                .mouseClickable(onToggle)
                 .focusProperties {
                     down = scrubberFocus
                     up = upTarget ?: FocusRequester.Cancel
@@ -180,6 +182,7 @@ fun DanmakuPillDuo(
             modifier = Modifier
                 .focusRequester(gearFocus)
                 .onFocusChanged { gearFocused = it.isFocused }
+                .mouseClickable(onOpenSettings)
                 .focusProperties {
                     down = scrubberFocus
                     up = upTarget ?: FocusRequester.Cancel
@@ -426,7 +429,8 @@ private fun DanmakuChip(
         onClick = onClick,
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .onFocusChanged { focused = it.isFocused },
+            .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.White),
@@ -503,6 +507,7 @@ private fun DanmakuMenuItem(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .fillMaxWidth(),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),

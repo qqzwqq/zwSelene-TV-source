@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,8 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -316,47 +315,28 @@ private fun FilterDialogOptionItem(
     // 文字颜色
     val textColor = if (isFocused) Color(0xFF0A0A0A) else Color.White
 
-    Surface(
-        onClick = onSelect,
+    Box(
         modifier = Modifier
             .focusRequester(focusRequester)
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
-                if (focusState.isFocused) {
-                    onFocused(option.value)
-                }
+                if (focusState.isFocused) onFocused(option.value)
             }
             .onGloballyPositioned { coordinates ->
-                onPositioned(
-                    coordinates.positionInParent().y,
-                    coordinates.size.height.toFloat()
-                )
+                onPositioned(coordinates.positionInParent().y, coordinates.size.height.toFloat())
             }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f), // 禁用默认缩放
-        shape = ClickableSurfaceDefaults.shape(
-            shape = RoundedCornerShape(8.dp)
-        ),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = backgroundColor,
-            focusedContainerColor = Color.White
-        )
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .background(backgroundColor, RoundedCornerShape(8.dp))
+            .clickable(onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = option.label,
-                color = textColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.W600
-            )
-        }
+        Text(
+            text = option.label,
+            color = textColor,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.W600
+        )
     }
 }
 

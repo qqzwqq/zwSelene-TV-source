@@ -64,6 +64,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -213,7 +215,8 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
     }
     fun openPanel() { controlsVisible = true; panelTab = PanelTab.Detail; panelOpen = true }
 
-    // 优选测速:并发测速 → 实时按分重排面板 sources → 每源出分;完成「只重排不切源」(不动 currentSourceKey)。
+    // 优选测速：并发测速期间只更新结果，不改变 LazyRow 顺序；全部完成后统一排序，避免电视端焦点跳失。
+    // 仅重排显示列表，不修改 currentSourceKey，绝不自动切换当前播放源。
     val startSpeedTest: () -> Unit = handler@{
         if (speedTesting) return@handler
         val testable = sources.filter { org.moontechlab.selenetv.service.SpeedTestService.testUrl(it) != null }
@@ -224,30 +227,47 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
         speedResults = seed
         speedTesting = true
         speedTestJob = scope.launch {
-            val jobScope = this
             val acc = java.util.concurrent.ConcurrentHashMap(seed)
             try {
                 org.moontechlab.selenetv.service.SpeedTestService.testAll(testable) { key, result ->
                     acc[key] = result
-                    jobScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                        val snap = HashMap(acc)
-                        val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(snap.values)
-                        sources = sources.sortedByDescending {
-                            org.moontechlab.selenetv.service.SpeedTestService.rank(snap[sourceKey(it)], maxSpeed)
-                        }
-                        speedResults = snap
+                    // 回调可能来自 IO 线程；只把角标结果切回主线程，不在测速过程中重排列表。
+                    launch(kotlinx.coroutines.Dispatchers.Main) {
+                        speedResults = HashMap(acc)
                     }
                 }
-                val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(acc.values)
+                val completed = HashMap(acc)
+                val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(completed.values)
                 sources = sources.sortedByDescending {
-                    org.moontechlab.selenetv.service.SpeedTestService.rank(acc[sourceKey(it)], maxSpeed)
+                    org.moontechlab.selenetv.service.SpeedTestService.rank(completed[sourceKey(it)], maxSpeed)
                 }
-                speedResults = HashMap(acc)
+                speedResults = completed
                 speedTesting = false
+                speedTestJob = null
             } catch (e: kotlinx.coroutines.CancellationException) {
-                speedResults = HashMap(acc.filterValues { it.state != org.moontechlab.selenetv.model.SpeedTestState.TESTING })
+                // 用户主动停止或页面销毁：保留已完成结果，不吞掉协程取消信号。
+                speedResults = HashMap(acc.filterValues {
+                    it.state != org.moontechlab.selenetv.model.SpeedTestState.TESTING
+                })
                 speedTesting = false
+                speedTestJob = null
                 throw e
+            } catch (_: Exception) {
+                // 最后一层兜底：任何未预期异常都只结束本次测速，不让异常逃逸到播放页面。
+                val safeResults = seed.keys.associateWith { key ->
+                    acc[key]?.takeIf {
+                        it.state != org.moontechlab.selenetv.model.SpeedTestState.TESTING
+                    } ?: org.moontechlab.selenetv.model.SourceSpeed(
+                        org.moontechlab.selenetv.model.SpeedTestState.FAILED
+                    )
+                }
+                speedResults = safeResults
+                val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(safeResults.values)
+                sources = sources.sortedByDescending {
+                    org.moontechlab.selenetv.service.SpeedTestService.rank(safeResults[sourceKey(it)], maxSpeed)
+                }
+                speedTesting = false
+                speedTestJob = null
             }
         }
     }
@@ -623,7 +643,17 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
             .focusProperties { exit = { FocusRequester.Cancel } },
     ) {
 
-        controller.VideoSurface(Modifier.fillMaxSize())
+        controller.VideoSurface(
+            Modifier.fillMaxSize(),
+            // 视频空白区域：控制条隐藏时唤醒；控制条已显示时单击切换播放/暂停。
+            onUserInteraction = { if (controlsVisible) togglePlay() else wake() },
+            // 播放页处于独立 Dialog 窗口，右键交给该窗口自己的 BackDispatcher。
+            // 不直接 onExit：必须与遥控器 BACK 一样逐层关闭弹窗/面板，再退出播放页。
+            onSecondaryClick = {
+                saveProgress(force = true)
+                backDispatcher?.onBackPressed()
+            },
+        )
 
         // 弹幕层：叠在画面之上、压暗/控制条之下。区域决定占屏高度（上对齐）：1/3 / 半屏 / 全屏。
         // 只要弹幕开启就常驻挂载（不再按 comments 是否为空卸载/重建）——避免每集开头空窗、切换间隙频繁
@@ -1130,6 +1160,17 @@ private fun PlayerScrubber(
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .focusProperties { up = upTarget }
+            // 鼠标/触屏点击进度条可直接定位；遥控器仍使用左右键逐步快进/快退、OK 暂停。
+            .pointerInput(durationMs, controlsVisible) {
+                detectTapGestures { offset ->
+                    if (!controlsVisible) {
+                        onWake()
+                    } else if (durationMs > 0 && size.width > 0) {
+                        val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        onSeek((durationMs * fraction).toLong().coerceIn(0L, durationMs))
+                    }
+                }
+            }
             .onKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 // 返回键一律交给 BackHandler 处理：不在此唤醒控制条，否则会与「隐藏/退出」逻辑打架

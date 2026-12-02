@@ -1,6 +1,7 @@
 package org.moontechlab.selenetv.screen.player
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -212,7 +213,11 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
             // 焦点陷阱：禁止任何方向把焦点带出播放页覆盖层、穿透到下层直播 Tab
             .focusProperties { exit = { FocusRequester.Cancel } },
     ) {
-        controller.VideoSurface(Modifier.fillMaxSize())
+        val mouseBackDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    controller.VideoSurface(
+        Modifier.fillMaxSize(),
+        onSecondaryClick = { mouseBackDispatcher?.onBackPressed() },
+    )
 
         val dim by animateFloatAsState(if (panelOpen) 0.5f else 0f, tween(280), label = "live_dim")
         if (dim > 0f) {

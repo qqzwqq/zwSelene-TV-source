@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -1270,6 +1271,8 @@ private fun HistoryTag(
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
             }
+            // 普通鼠标左键点击历史词条时，直接重新执行该关键词搜索。
+            .clickable(onClick = onClick)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

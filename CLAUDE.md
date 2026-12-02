@@ -68,7 +68,7 @@ Ktor Netty 嵌入式 HTTP 服务器，从 `28256` 起逐端口探测可用端口
 ### TV 焦点与 D-pad 约束（**必读**）
 1. **不要使用** `androidx.tv.foundation.lazy.*`（`TvLazyRow`/`TvLazyColumn`/`TvLazyGrid`/`pivotOffsets`/`rememberTvLazyListState`）——这些 API 已弃用。一律使用 `androidx.compose.foundation` 的标准 `LazyRow` / `LazyColumn` / `LazyVerticalGrid`。
 2. 需要让聚焦项停留在屏幕特定位置（例如水平居中、垂直 30% 偏移），用 `CompositionLocalProvider(LocalBringIntoViewSpec provides ...)` 包裹列表，自定义 `calculateScrollDistance`。
-3. 可聚焦卡片使用 `androidx.tv.material3.Surface` 处理 focus 高亮（自动缩放/边框），**不要**用 `Box + clickable` 模拟。焦点缩放约定：`1.05x scale`、`0.6 damping` 的 spring 动画。
+3. 可聚焦卡片优先使用 `androidx.tv.material3.Surface` 保持 TV 焦点高亮与 D-pad 行为；但需要可靠支持鼠标左键/触摸的交互控件，允许使用 `androidx.compose.foundation.clickable` / `combinedClickable`，并显式补齐 `focusable`、`onFocusChanged`、焦点缩放/颜色反馈及方向键导航。不要在同一控件上叠加两个点击处理器，也不要通过 Activity 把鼠标事件伪装成触摸事件。焦点缩放约定：`1.05x scale`、`0.6 damping` 的 spring 动画。
 4. 设计稿基准 1080p，最小字号 11sp，主题色 `#4CAF50`，背景渐变 `#0a0a0a → #1a1a1a → #0f0f0f → #050505`，玻璃拟态层透明度 0.08。
 
 ### 文本测量
@@ -113,4 +113,4 @@ Casual home viewers using a TV remote (D-pad navigation only). They want a relax
 - **UI Framework:** Jetpack Compose for TV (androidx.tv.material3)
 - **DO NOT** use deprecated `androidx.tv.foundation.lazy.*` components (TvLazyRow, TvLazyColumn). Use standard `LazyRow`, `LazyColumn` from `androidx.compose.foundation`.
 - **Design base:** 1080p (1920×1080), density-independent pixels scale to 4K automatically.
-- **Input:** D-pad remote only — no touch, no mouse. All interactions must work with directional navigation.
+- **Input:** 必须同时支持 D-pad 遥控器、鼠标和触摸。鼠标左键与遥控器确认键执行相同操作；鼠标悬停提供反馈；滚轮滚动内容；鼠标右键返回。保留原有方向键焦点导航、确认和返回行为，触摸点按/滑动也不得回归。

@@ -6,6 +6,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -672,32 +674,26 @@ private fun ChannelCard(
     val returnFocus = org.moontechlab.selenetv.screen.LocalDetailReturnFocus.current
     val returnKey = "live|${channel.id}"
 
-    Surface(
-        onClick = {
-            returnFocus?.setTarget(returnKey)
-            onClick()
-        },
+    Box(
         modifier = modifier
             .then(
                 if (returnFocus != null && returnFocus.matches(returnKey))
                     Modifier.focusRequester(returnFocus.requester)
                 else Modifier
             )
+            .clip(RoundedCornerShape(cornerRadius))
+            .clickable {
+                returnFocus?.setTarget(returnKey)
+                onClick()
+            }
+            .focusable()
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
             }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            },
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        shape = ClickableSurfaceDefaults.shape(
-            shape = RoundedCornerShape(cornerRadius)
-        ),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = Color.Transparent
-        )
+            }
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally

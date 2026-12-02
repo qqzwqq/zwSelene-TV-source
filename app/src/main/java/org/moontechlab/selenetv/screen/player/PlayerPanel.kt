@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +71,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import org.moontechlab.selenetv.ui.mouseClickable
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.moontechlab.selenetv.model.SearchResult
@@ -232,9 +234,12 @@ private fun PanelTabItem(
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
+        Surface(
+            onClick = onFocused,
             modifier = modifier
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+                // 使用与选集卡片、换源卡片相同的 TV Surface 点击机制，并保留鼠标点击补偿。
+                .mouseClickable(onFocused)
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方内容网格丢焦
                 .focusProperties {
                     up = upTarget
@@ -244,22 +249,26 @@ private fun PanelTabItem(
                 .onKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) { onEnterContent(); true } else false
                 }
-                .focusable()
-                .clip(RoundedCornerShape(9.dp))
-                // 焦点态 = 实心白底（全场最高对比，与内容卡白描边焦点同源）；选中但未聚焦时无底，靠下划线标记
-                .background(if (focused) Color.White else Color.Transparent)
-                .padding(horizontal = 18.dp, vertical = 8.dp),
+                .clip(RoundedCornerShape(9.dp)),
+            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(9.dp)),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                focusedContainerColor = Color.White,
+            ),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         ) {
-            Text(
-                text = label,
-                color = when {
-                    focused -> Color(0xFF0A0A0A)
-                    selected -> Color.White
-                    else -> Color.White.copy(alpha = 0.45f)
-                },
-                fontSize = 17.sp,
-                fontWeight = if (selected || focused) FontWeight.W700 else FontWeight.W500,
-            )
+            Box(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+                Text(
+                    text = label,
+                    color = when {
+                        focused -> Color(0xFF0A0A0A)
+                        selected -> Color.White
+                        else -> Color.White.copy(alpha = 0.45f)
+                    },
+                    fontSize = 17.sp,
+                    fontWeight = if (selected || focused) FontWeight.W700 else FontWeight.W500,
+                )
+            }
         }
         Spacer(modifier = Modifier.height(5.dp))
         Box(
@@ -377,6 +386,7 @@ private fun UpNextCard(
         modifier = Modifier
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .focusProperties { up = upTarget; down = FocusRequester.Cancel }
             .width(184.dp)
@@ -556,6 +566,7 @@ private fun EpisodeChip(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 容器困焦，交给 onExitUp 走清焦+回交流程）；
             // 下行按「上」→ 走默认几何搜索上移到本列上行；下行按「下」→ 锁住（网格下方无目标）。
@@ -636,6 +647,7 @@ private fun SourceTile(
         modifier = modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 换源是 LazyRow，同样困焦：按「上」交给 onExitUp 走清焦+回交标签栏流程；「下」锁住。
             .onKeyEvent { e ->

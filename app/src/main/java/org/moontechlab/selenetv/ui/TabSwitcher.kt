@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -237,8 +239,7 @@ private fun TabButton(
     
     val contentColor = if (isFocused || isHovered) Color(0xFF0a0a0a) else Color.White
     
-    Surface(
-        onClick = onTabClick,
+    Box(
         modifier = Modifier
             .hoverable(interactionSource = hoverInteraction)
             .height(31.dp)
@@ -254,39 +255,21 @@ private fun TabButton(
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type == KeyEventType.KeyDown) {
                     when (keyEvent.key) {
-                        // 下方向键：移动到内容区域（切换期间锁定）
                         Key.DirectionDown, Key.NavigateNext -> {
-                            if (!isSwitching) {
-                                onNavigateDown()
-                            }
+                            if (!isSwitching) onNavigateDown()
                             true
                         }
-                        // 上方向键：边界陷阱，不允许向上移出（切换期间也锁定）
-                        Key.DirectionUp, Key.NavigatePrevious -> {
-                            true // 消费事件，阻止向上移动
-                        }
-                        // 左右方向键：边界陷阱（只在边界时消费事件）
-                        Key.DirectionLeft -> {
-                            isFirstTab // 如果是第一个标签，消费事件阻止移出；否则允许正常导航
-                        }
-                        Key.DirectionRight -> {
-                            isLastTab // 如果是最后一个标签，消费事件阻止移出；否则允许正常导航
-                        }
-                        // 返回键由 BackHandler 处理，这里不消费
+                        Key.DirectionUp, Key.NavigatePrevious -> true
+                        Key.DirectionLeft -> isFirstTab
+                        Key.DirectionRight -> isLastTab
                         Key.Back, Key.Escape -> false
                         else -> false
                     }
-                } else {
-                    false
-                }
-            },
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(16.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = backgroundColor,
-            focusedContainerColor = backgroundColor,
-            pressedContainerColor = backgroundColor
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f) // 禁用默认缩放，使用自定义动画
+                } else false
+            }
+            .background(backgroundColor, RoundedCornerShape(16.dp))
+            .clickable(onClick = onTabClick)
+            .focusable()
     ) {
         Row(
             modifier = Modifier

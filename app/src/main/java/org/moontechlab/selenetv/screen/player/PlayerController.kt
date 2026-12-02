@@ -135,7 +135,7 @@ class PlayerController(
     }
 
     @Composable
-    override fun VideoSurface(modifier: Modifier) {
+    override fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit, onSecondaryClick: () -> Unit) {
         // texture_view 背景的 PlayerView：视频随覆盖层一起淡出（见 R.layout.player_view_texture）。
         AndroidView(
             factory = { ctx ->
@@ -143,6 +143,76 @@ class PlayerController(
                     .inflate(org.moontechlab.selenetv.R.layout.player_view_texture, null) as PlayerView)
                     .apply {
                         useController = false
+                        // 视频层只观察鼠标/触摸，不消费左键序列；右键在 DOWN 与 GenericMotion
+                        // 两种设备上报路径间去重，释放时明确复位，避免连续右键只响应一次。
+                        isClickable = false
+                        var lastSecondaryEventTime = Long.MIN_VALUE
+                        var lastSecondaryDeviceId = -1
+                        var primaryPressed = false
+                        fun dispatchSecondary(event: android.view.MotionEvent) {
+                            val duplicate = event.deviceId == lastSecondaryDeviceId &&
+                                kotlin.math.abs(event.eventTime - lastSecondaryEventTime) <= 60L
+                            if (!duplicate) {
+                                lastSecondaryEventTime = event.eventTime
+                                lastSecondaryDeviceId = event.deviceId
+                                onSecondaryClick()
+                            }
+                        }
+                        setOnTouchListener { _, event ->
+                            when (event.actionMasked) {
+                                android.view.MotionEvent.ACTION_DOWN -> {
+                                    val secondary = event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY != 0
+                                    if (secondary) {
+                                        dispatchSecondary(event)
+                                        true
+                                    } else {
+                                        if (!primaryPressed) {
+                                            primaryPressed = true
+                                            onUserInteraction()
+                                        }
+                                        false
+                                    }
+                                }
+                                android.view.MotionEvent.ACTION_UP,
+                                android.view.MotionEvent.ACTION_CANCEL -> {
+                                    primaryPressed = false
+                                    false
+                                }
+                                else -> false
+                            }
+                        }
+                        setOnGenericMotionListener { _, event ->
+                            when (event.actionMasked) {
+                                android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
+                                    when {
+                                        event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
+                                            (event.actionButton == 0 &&
+                                                (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0) -> {
+                                            dispatchSecondary(event)
+                                            true
+                                        }
+                                        event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                            (event.actionButton == 0 &&
+                                                (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) -> {
+                                            if (!primaryPressed) {
+                                                primaryPressed = true
+                                                onUserInteraction()
+                                            }
+                                            false
+                                        }
+                                        else -> false
+                                    }
+                                }
+                                android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
+                                    if (event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                        (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) == 0) {
+                                        primaryPressed = false
+                                    }
+                                    false
+                                }
+                                else -> false
+                            }
+                        }
                         player = exo
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
                         resizeMode = exoResizeMode(this@PlayerController.resizeMode)

@@ -67,8 +67,8 @@ object SpeedTestService {
     }
 
     /**
-     * 并发测速全部源。每个源测完（成功或失败）立即通过 [onResult] 回调，便于 UI 实时出分。
-     * 挂起直到全部完成；调用方取消协程即中断测速（已出的结果保留，在途下载即时放手）。
+     * 并发测速全部源。每个源独立隔离异常：单个源 URL 错误、解析失败或网络异常只记 FAILED，
+     * 不允许一个源的异常通过 awaitAll 取消整批测速。调用方取消仍会立即中断所有在途请求。
      */
     suspend fun testAll(
         sources: List<SearchResult>,
@@ -78,9 +78,17 @@ object SpeedTestService {
             val url = testUrl(source) ?: return@mapNotNull null
             val key = "${source.source}+${source.id}"
             async(Dispatchers.IO) {
-                val result = sourceGate.withPermit {
-                    withTimeoutOrNull(PER_SOURCE_TIMEOUT_MS) { probe(url) }
-                } ?: SourceSpeed(state = SpeedTestState.FAILED)
+                val result = try {
+                    sourceGate.withPermit {
+                        withTimeoutOrNull(PER_SOURCE_TIMEOUT_MS) { probe(url) }
+                            ?: SourceSpeed(state = SpeedTestState.FAILED)
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // 包括 Request.Builder().url() 的非法地址异常，以及解析/读取过程中的意外异常。
+                    SourceSpeed(state = SpeedTestState.FAILED)
+                }
                 onResult(key, result)
             }
         }.awaitAll()

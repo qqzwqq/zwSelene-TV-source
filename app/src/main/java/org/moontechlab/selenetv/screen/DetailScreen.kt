@@ -5,10 +5,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
@@ -1051,15 +1053,16 @@ private fun HeroErrorState(message: String, onRetry: () -> Unit, modifier: Modif
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = 14.sp,
             )
-            androidx.tv.material3.Surface(
-                onClick = onRetry,
-                shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
-                scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
-                colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-                    containerColor = Color(0x14FFFFFF),
-                    focusedContainerColor = Color(0xFF4CAF50),
-                ),
-                modifier = Modifier.onFocusChanged { focused = it.isFocused },
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .onFocusChanged { focused = it.isFocused }
+                    .then(
+                        Modifier
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .background(if (focused) Color(0xFF4CAF50) else Color(0x14FFFFFF))
+                            .clickable(onClick = onRetry)
+                            .focusable()
+                    )
             ) {
                 androidx.tv.material3.Text(
                     text = "重试",

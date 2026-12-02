@@ -3,6 +3,7 @@ package org.moontechlab.selenetv.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -22,8 +23,6 @@ import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 
 /**
@@ -130,39 +129,23 @@ private fun FilterOptionItem(
     // 文字颜色
     val textColor = if (isFocused) Color(0xFF0A0A0A) else Color.White
 
-    Surface(
-        onClick = onSelect,
+    Box(
         modifier = Modifier
             .focusRequester(focusRequester)
-            .onFocusChanged { focusState ->
-                isFocused = focusState.isFocused
-            }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f), // 禁用默认缩放
-        shape = ClickableSurfaceDefaults.shape(
-            shape = RoundedCornerShape(16.dp)
-        ),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = backgroundColor,
-            focusedContainerColor = Color.White
-        )
+            .onFocusChanged { focusState -> isFocused = focusState.isFocused }
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .background(backgroundColor, RoundedCornerShape(16.dp))
+            .clickable(onClick = onSelect)
+            .height(30.dp)
+            .padding(horizontal = 13.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .height(30.dp)
-                .padding(horizontal = 13.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = option.label,
-                color = textColor,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.W600
-            )
-        }
+        Text(
+            text = option.label,
+            color = textColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.W600
+        )
     }
 }
 

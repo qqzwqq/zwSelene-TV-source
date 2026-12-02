@@ -234,10 +234,79 @@ class MpvPlayerController(
     }
 
     @Composable
-    override fun VideoSurface(modifier: Modifier) {
+    override fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit, onSecondaryClick: () -> Unit) {
         AndroidView(
             factory = { ctx ->
                 SurfaceView(ctx).apply {
+                    // MPV 视频 Surface 只观察事件，不消费左键；右键 DOWN/BUTTON_PRESS 去重，
+                    // BUTTON_RELEASE/ACTION_UP 明确清状态，保证可连续多次触发逐层返回。
+                    isClickable = false
+                    setZOrderOnTop(false)
+                    var lastSecondaryEventTime = Long.MIN_VALUE
+                    var lastSecondaryDeviceId = -1
+                    var primaryPressed = false
+                    fun dispatchSecondary(event: android.view.MotionEvent) {
+                        val duplicate = event.deviceId == lastSecondaryDeviceId &&
+                            kotlin.math.abs(event.eventTime - lastSecondaryEventTime) <= 60L
+                        if (!duplicate) {
+                            lastSecondaryEventTime = event.eventTime
+                            lastSecondaryDeviceId = event.deviceId
+                            onSecondaryClick()
+                        }
+                    }
+                    setOnTouchListener { _, event ->
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_DOWN -> {
+                                val secondary = event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY != 0
+                                if (secondary) {
+                                        dispatchSecondary(event)
+                                        true
+                                    } else {
+                                    if (!primaryPressed) {
+                                        primaryPressed = true
+                                        onUserInteraction()
+                                    }
+                                    false
+                                }
+                            }
+                            android.view.MotionEvent.ACTION_UP,
+                            android.view.MotionEvent.ACTION_CANCEL -> {
+                                primaryPressed = false
+                                false
+                            }
+                            else -> false
+                        }
+                    }
+                    setOnGenericMotionListener { _, event ->
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
+                                when {
+                                    event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
+                                        (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
+                                        dispatchSecondary(event)
+                                            true
+                                    }
+                                    event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                        (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
+                                        if (!primaryPressed) {
+                                            primaryPressed = true
+                                            onUserInteraction()
+                                        }
+                                        false
+                                    }
+                                    else -> false
+                                }
+                            }
+                            android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
+                                if (event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                    (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) == 0) {
+                                    primaryPressed = false
+                                }
+                                false
+                            }
+                            else -> false
+                        }
+                    }
                     holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {
                             if (released) return
