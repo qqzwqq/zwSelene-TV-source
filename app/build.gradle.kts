@@ -125,9 +125,9 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
 
-    // Ktor Server：3.1.2 修复 Android Release 混淆构建启动服务时的 Array has more than one element 异常
+    // Ktor Server：使用 CIO 协程引擎，避开 Android/WSA 环境中的 Netty 原生传输兼容问题；3.1.2 保留 Release 修复
     implementation("io.ktor:ktor-server-core:3.1.2")
-    implementation("io.ktor:ktor-server-netty:3.1.2")
+    implementation("io.ktor:ktor-server-cio:3.1.2")
     implementation("io.ktor:ktor-server-html-builder:3.1.2")
     
     // QRCode
