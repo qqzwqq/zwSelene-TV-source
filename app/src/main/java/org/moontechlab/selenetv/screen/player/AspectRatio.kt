@@ -52,6 +52,7 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import org.moontechlab.selenetv.ui.mouseClickable
 
 data class AspectOption(val mode: VideoResizeMode, val label: String)
 
@@ -100,6 +101,7 @@ fun AspectRatioPill(
         modifier = modifier
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .focusProperties {
                 down = scrubberFocus
@@ -236,6 +238,7 @@ private fun AspectRatioPopupItem(
         modifier = Modifier
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .width(120.dp),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
