@@ -125,10 +125,10 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
 
-    // Ktor Server
-    implementation("io.ktor:ktor-server-core:2.3.12")
-    implementation("io.ktor:ktor-server-netty:2.3.12")
-    implementation("io.ktor:ktor-server-html-builder:2.3.12")
+    // Ktor Server：3.1.2 修复 Android Release 混淆构建启动服务时的 Array has more than one element 异常
+    implementation("io.ktor:ktor-server-core:3.1.2")
+    implementation("io.ktor:ktor-server-netty:3.1.2")
+    implementation("io.ktor:ktor-server-html-builder:3.1.2")
     
     // QRCode
     implementation("io.github.g0dkar:qrcode-kotlin:4.2.0")
