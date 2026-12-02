@@ -103,9 +103,12 @@ class MainActivity : ComponentActivity() {
         val secondaryDown = event.buttonState and MotionEvent.BUTTON_SECONDARY != 0
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_BUTTON_PRESS -> {
-                val isSecondaryPress = secondaryDown ||
-                    (event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS &&
-                        event.actionButton == MotionEvent.BUTTON_SECONDARY)
+                val isSecondaryPress = if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    secondaryDown
+                } else {
+                    event.actionButton == MotionEvent.BUTTON_SECONDARY ||
+                        (event.actionButton == 0 && secondaryDown)
+                }
                 if (isSecondaryPress) {
                     if (!mouseSecondaryPressed) {
                         mouseSecondaryPressed = true
@@ -115,7 +118,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             MotionEvent.ACTION_BUTTON_RELEASE -> {
-                if (event.actionButton == MotionEvent.BUTTON_SECONDARY || !secondaryDown) {
+                if (event.actionButton == MotionEvent.BUTTON_SECONDARY ||
+                    (mouseSecondaryPressed && !secondaryDown)) {
                     mouseSecondaryPressed = false
                     return true
                 }
