@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -330,7 +329,6 @@ private fun FilterDialogOptionItem(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .background(backgroundColor, RoundedCornerShape(8.dp))
             .clickable(onClick = onSelect)
-            .focusable()
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
