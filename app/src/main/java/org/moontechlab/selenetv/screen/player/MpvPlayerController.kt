@@ -238,38 +238,61 @@ class MpvPlayerController(
         AndroidView(
             factory = { ctx ->
                 SurfaceView(ctx).apply {
-                    // SurfaceView 只监听视频空白区域的唤醒，不消费触摸序列，避免遮挡上层播放控制栏。
+                    // MPV 视频 Surface 只观察事件，不消费左键；右键 DOWN/BUTTON_PRESS 去重，
+                    // BUTTON_RELEASE/ACTION_UP 明确清状态，保证可连续多次触发逐层返回。
                     isClickable = false
+                    setZOrderOnTop(false)
+                    var secondaryPressed = false
                     setOnTouchListener { _, event ->
-                        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-                            if ((event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0) {
-                                onSecondaryClick()
-                                true
-                            } else {
-                                onUserInteraction()
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_DOWN -> {
+                                val secondary = event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY != 0
+                                if (secondary) {
+                                    if (!secondaryPressed) {
+                                        secondaryPressed = true
+                                        onSecondaryClick()
+                                    }
+                                    true
+                                } else {
+                                    onUserInteraction()
+                                    false
+                                }
+                            }
+                            android.view.MotionEvent.ACTION_UP,
+                            android.view.MotionEvent.ACTION_CANCEL -> {
+                                secondaryPressed = false
                                 false
                             }
-                        } else false
+                            else -> false
+                        }
                     }
-                    // Android 鼠标的 BUTTON_PRESS/RELEASE 属于 GenericMotionEvent，
-                    // 不会进入 OnTouchListener；电视盒/WSA 的鼠标常走这条分发路径。
                     setOnGenericMotionListener { _, event ->
                         when (event.actionMasked) {
                             android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
                                 when {
-                                    (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
-                                        onSecondaryClick()
+                                    event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
+                                        (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
+                                        if (!secondaryPressed) {
+                                            secondaryPressed = true
+                                            onSecondaryClick()
+                                        }
                                         true
                                     }
-                                    (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
+                                    event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                        (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
                                         onUserInteraction()
                                         false
                                     }
                                     else -> false
                                 }
                             }
-                            android.view.MotionEvent.ACTION_BUTTON_RELEASE -> false
-                            // 滚轮与悬停不消费，保留原生行为。
+                            android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
+                                if (event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
+                                    (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) == 0) {
+                                    secondaryPressed = false
+                                }
+                                false
+                            }
                             else -> false
                         }
                     }
