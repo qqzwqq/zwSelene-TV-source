@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - fix/tv-settings-live-click-back-v3
+      - fix/tv-dialog-player-mouse-v4
 
 permissions:
   contents: read
