@@ -72,6 +72,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import org.moontechlab.selenetv.ui.mouseClickable
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.moontechlab.selenetv.model.LiveChannel
@@ -184,6 +185,7 @@ private fun LivePanelTabItem(
                     focused = it.isFocused
                     if (it.isFocused) onFocused()
                 }
+                .mouseClickable(onEnterContent)
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方频道网格丢焦
                 .focusProperties {
                     up = upTarget
@@ -318,6 +320,7 @@ private fun LiveChannelTile(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 困焦，交 onExitUp 走清焦+回交流程）；
             // 下行按「上」→ 默认几何上移到本列上行；下行按「下」→ 锁住（网格下方无目标）。
