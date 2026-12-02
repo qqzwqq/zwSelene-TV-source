@@ -234,38 +234,34 @@ class MpvPlayerController(
     }
 
     @Composable
-    override fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit) {
+    override fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit, onSecondaryClick: () -> Unit) {
         AndroidView(
             factory = { ctx ->
                 SurfaceView(ctx).apply {
-                    // SurfaceView 位于 Android 原生视频层，Compose 的 pointerInput/clickable 无法可靠收到其上的鼠标点击。
-                    // 触摸点击走 OnTouchListener；鼠标主键还可能走独立的 GenericMotionEvent 分发路径。
-                    isClickable = true
+                    // SurfaceView 只监听视频空白区域的唤醒，不消费触摸序列，避免遮挡上层播放控制栏。
+                    isClickable = false
                     setOnTouchListener { _, event ->
-                        // 触摸屏/部分鼠标驱动把主键点击映射为 TouchEvent。
-                        when (event.actionMasked) {
-                            android.view.MotionEvent.ACTION_DOWN -> {
-                                onUserInteraction()
-                                true
-                            }
-                            android.view.MotionEvent.ACTION_UP,
-                            android.view.MotionEvent.ACTION_CANCEL -> true
-                            else -> false
-                        }
+                        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) onUserInteraction()
+                        false
                     }
                     // Android 鼠标的 BUTTON_PRESS/RELEASE 属于 GenericMotionEvent，
                     // 不会进入 OnTouchListener；电视盒/WSA 的鼠标常走这条分发路径。
                     setOnGenericMotionListener { _, event ->
                         when (event.actionMasked) {
                             android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
-                                if ((event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) {
-                                    onUserInteraction()
-                                    true
-                                } else false
+                                when {
+                                    (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
+                                        onSecondaryClick()
+                                        true
+                                    }
+                                    (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
+                                        onUserInteraction()
+                                        false
+                                    }
+                                    else -> false
+                                }
                             }
-                            android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
-                                (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0
-                            }
+                            android.view.MotionEvent.ACTION_BUTTON_RELEASE -> false
                             // 滚轮与悬停不消费，保留原生行为。
                             else -> false
                         }
