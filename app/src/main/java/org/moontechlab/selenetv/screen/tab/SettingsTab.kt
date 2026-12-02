@@ -1379,17 +1379,14 @@ private fun IpSelectItem(
 
     val textColor = if (isFocused) TextFocused else TextDefault
 
-    Surface(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = ItemBgDefault,
-            focusedContainerColor = ItemBgFocused
-        )
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isFocused) ItemBgFocused else ItemBgDefault)
+            .clickable(onClick = onClick)
+            .focusable()
+            .onFocusChanged { isFocused = it.isFocused }
     ) {
         Row(
             modifier = Modifier
