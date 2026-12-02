@@ -215,7 +215,8 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
     }
     fun openPanel() { controlsVisible = true; panelTab = PanelTab.Detail; panelOpen = true }
 
-    // 优选测速:并发测速 → 实时按分重排面板 sources → 每源出分;完成「只重排不切源」(不动 currentSourceKey)。
+    // 优选测速：并发测速期间只更新结果，不改变 LazyRow 顺序；全部完成后统一排序，避免电视端焦点跳失。
+    // 仅重排显示列表，不修改 currentSourceKey，绝不自动切换当前播放源。
     val startSpeedTest: () -> Unit = handler@{
         if (speedTesting) return@handler
         val testable = sources.filter { org.moontechlab.selenetv.service.SpeedTestService.testUrl(it) != null }
@@ -226,30 +227,47 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
         speedResults = seed
         speedTesting = true
         speedTestJob = scope.launch {
-            val jobScope = this
             val acc = java.util.concurrent.ConcurrentHashMap(seed)
             try {
                 org.moontechlab.selenetv.service.SpeedTestService.testAll(testable) { key, result ->
                     acc[key] = result
-                    jobScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                        val snap = HashMap(acc)
-                        val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(snap.values)
-                        sources = sources.sortedByDescending {
-                            org.moontechlab.selenetv.service.SpeedTestService.rank(snap[sourceKey(it)], maxSpeed)
-                        }
-                        speedResults = snap
+                    // 回调可能来自 IO 线程；只把角标结果切回主线程，不在测速过程中重排列表。
+                    launch(kotlinx.coroutines.Dispatchers.Main) {
+                        speedResults = HashMap(acc)
                     }
                 }
-                val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(acc.values)
+                val completed = HashMap(acc)
+                val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(completed.values)
                 sources = sources.sortedByDescending {
-                    org.moontechlab.selenetv.service.SpeedTestService.rank(acc[sourceKey(it)], maxSpeed)
+                    org.moontechlab.selenetv.service.SpeedTestService.rank(completed[sourceKey(it)], maxSpeed)
                 }
-                speedResults = HashMap(acc)
+                speedResults = completed
                 speedTesting = false
+                speedTestJob = null
             } catch (e: kotlinx.coroutines.CancellationException) {
-                speedResults = HashMap(acc.filterValues { it.state != org.moontechlab.selenetv.model.SpeedTestState.TESTING })
+                // 用户主动停止或页面销毁：保留已完成结果，不吞掉协程取消信号。
+                speedResults = HashMap(acc.filterValues {
+                    it.state != org.moontechlab.selenetv.model.SpeedTestState.TESTING
+                })
                 speedTesting = false
+                speedTestJob = null
                 throw e
+            } catch (_: Exception) {
+                // 最后一层兜底：任何未预期异常都只结束本次测速，不让异常逃逸到播放页面。
+                val safeResults = seed.keys.associateWith { key ->
+                    acc[key]?.takeIf {
+                        it.state != org.moontechlab.selenetv.model.SpeedTestState.TESTING
+                    } ?: org.moontechlab.selenetv.model.SourceSpeed(
+                        org.moontechlab.selenetv.model.SpeedTestState.FAILED
+                    )
+                }
+                speedResults = safeResults
+                val maxSpeed = org.moontechlab.selenetv.service.SpeedTestService.maxSpeed(safeResults.values)
+                sources = sources.sortedByDescending {
+                    org.moontechlab.selenetv.service.SpeedTestService.rank(safeResults[sourceKey(it)], maxSpeed)
+                }
+                speedTesting = false
+                speedTestJob = null
             }
         }
     }
