@@ -626,11 +626,11 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
         controller.VideoSurface(
             Modifier.fillMaxSize(),
             onUserInteraction = { wake() },
-            // 播放页处于独立 Dialog 窗口，Activity 级右键返回收不到这里的鼠标事件；
-            // 由播放器原生 View 识别鼠标右键，直接保存进度并退出播放页。
+            // 播放页处于独立 Dialog 窗口，右键交给该窗口自己的 BackDispatcher。
+            // 不直接 onExit：必须与遥控器 BACK 一样逐层关闭弹窗/面板，再退出播放页。
             onSecondaryClick = {
                 saveProgress(force = true)
-                onExit()
+                backDispatcher?.onBackPressed()
             },
         )
 
