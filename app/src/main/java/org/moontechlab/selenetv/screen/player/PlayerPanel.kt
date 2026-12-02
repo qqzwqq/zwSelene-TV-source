@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -236,7 +237,8 @@ private fun PanelTabItem(
         Box(
             modifier = modifier
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .mouseClickable(onFocused)
+                .clickable { onFocused() }
+                // 鼠标/触屏统一走 Compose clickable，确保标签点击同时触发语义点击与焦点系统
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方内容网格丢焦
                 .focusProperties {
                     up = upTarget
