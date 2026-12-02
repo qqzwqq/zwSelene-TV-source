@@ -64,6 +64,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -625,7 +627,8 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
 
         controller.VideoSurface(
             Modifier.fillMaxSize(),
-            onUserInteraction = { wake() },
+            // 视频空白区域：控制条隐藏时唤醒；控制条已显示时单击切换播放/暂停。
+            onUserInteraction = { if (controlsVisible) togglePlay() else wake() },
             // 播放页处于独立 Dialog 窗口，右键交给该窗口自己的 BackDispatcher。
             // 不直接 onExit：必须与遥控器 BACK 一样逐层关闭弹窗/面板，再退出播放页。
             onSecondaryClick = {
@@ -1139,6 +1142,17 @@ private fun PlayerScrubber(
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .focusProperties { up = upTarget }
+            // 鼠标/触屏点击进度条可直接定位；遥控器仍使用左右键逐步快进/快退、OK 暂停。
+            .pointerInput(durationMs, controlsVisible) {
+                detectTapGestures { offset ->
+                    if (!controlsVisible) {
+                        onWake()
+                    } else if (durationMs > 0 && size.width > 0) {
+                        val fraction = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        onSeek((durationMs * fraction).toLong().coerceIn(0L, durationMs))
+                    }
+                }
+            }
             .onKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 // 返回键一律交给 BackHandler 处理：不在此唤醒控制条，否则会与「隐藏/退出」逻辑打架
