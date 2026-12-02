@@ -241,8 +241,15 @@ class MpvPlayerController(
                     // SurfaceView 只监听视频空白区域的唤醒，不消费触摸序列，避免遮挡上层播放控制栏。
                     isClickable = false
                     setOnTouchListener { _, event ->
-                        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) onUserInteraction()
-                        false
+                        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                            if ((event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0) {
+                                onSecondaryClick()
+                                true
+                            } else {
+                                onUserInteraction()
+                                false
+                            }
+                        } else false
                     }
                     // Android 鼠标的 BUTTON_PRESS/RELEASE 属于 GenericMotionEvent，
                     // 不会进入 OnTouchListener；电视盒/WSA 的鼠标常走这条分发路径。
