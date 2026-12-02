@@ -57,6 +57,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerMoveFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -290,8 +291,10 @@ private fun LiveChannelTile(
 ) {
     val context = LocalContext.current
     var focused by remember { mutableStateOf(false) }
+    var hovered by remember { mutableStateOf(false) }
+    val highlighted = focused || hovered
     val scale by animateFloatAsState(
-        targetValue = if (focused) 1.05f else 1f,
+        targetValue = if (highlighted) 1.07f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
         label = "live_channel_scale",
     )
@@ -314,14 +317,18 @@ private fun LiveChannelTile(
     }
     // 焦点环只在聚焦时出现（白圈），是全卡唯一的「整圈描边」——专属焦点语义。
     // 「在看」不再用绿框（会和白焦点环撞形态、被误读成焦点），改为 logo 右上角绿圆点角标。
-    val logoBorderColor = if (focused) Color.White else null
+    val logoBorderColor = when { focused -> Color.White; hovered -> Color(0xFF64D8FF); else -> null }
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
-            // 与选集卡片、换源卡片保持一致：TV Surface 点击 + 鼠标左键补偿。
+            .pointerMoveFilter(
+                onEnter = { hovered = true; false },
+                onExit = { hovered = false; false },
+            )
+            // 鼠标悬停与遥控器焦点共用突出动画，但分别维护状态。
             .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 困焦，交 onExitUp 走清焦+回交流程）；
@@ -374,7 +381,7 @@ private fun LiveChannelTile(
                             .crossfade(true)
                             .build(),
                         contentDescription = channel.name,
-                        modifier = Modifier.fillMaxSize().padding(if (focused) 5.dp else 7.dp),
+                        modifier = Modifier.fillMaxSize().padding(if (highlighted) 5.dp else 7.dp),
                         contentScale = ContentScale.Fit,
                     )
                 } else {
