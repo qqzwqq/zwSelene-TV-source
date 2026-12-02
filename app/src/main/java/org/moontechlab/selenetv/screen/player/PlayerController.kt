@@ -143,38 +143,60 @@ class PlayerController(
                     .inflate(org.moontechlab.selenetv.R.layout.player_view_texture, null) as PlayerView)
                     .apply {
                         useController = false
-                        // 视频画面只负责唤醒控制条，不拦截点击序列；否则全屏 PlayerView 会挡住上层 Compose 控制按钮。
+                        // 视频层只观察鼠标/触摸，不消费左键序列；右键在 DOWN 与 GenericMotion
+                        // 两种设备上报路径间去重，释放时明确复位，避免连续右键只响应一次。
                         isClickable = false
+                        var secondaryPressed = false
                         setOnTouchListener { _, event ->
-                            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-                                if ((event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0) {
-                                    onSecondaryClick()
-                                    true
-                                } else {
-                                    onUserInteraction()
+                            when (event.actionMasked) {
+                                android.view.MotionEvent.ACTION_DOWN -> {
+                                    val secondary = event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY != 0
+                                    if (secondary) {
+                                        if (!secondaryPressed) {
+                                            secondaryPressed = true
+                                            onSecondaryClick()
+                                        }
+                                        true
+                                    } else {
+                                        onUserInteraction()
+                                        false
+                                    }
+                                }
+                                android.view.MotionEvent.ACTION_UP,
+                                android.view.MotionEvent.ACTION_CANCEL -> {
+                                    secondaryPressed = false
                                     false
                                 }
-                            } else false
+                                else -> false
+                            }
                         }
-                        // Android 鼠标 BUTTON_PRESS/RELEASE 属于 GenericMotionEvent，
-                        // 不会进入 OnTouchListener；电视盒/WSA 的鼠标常走这条分发路径。
                         setOnGenericMotionListener { _, event ->
                             when (event.actionMasked) {
                                 android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
                                     when {
-                                        (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
-                                            onSecondaryClick()
+                                        event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
+                                            (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
+                                            if (!secondaryPressed) {
+                                                secondaryPressed = true
+                                                onSecondaryClick()
+                                            }
                                             true
                                         }
-                                        (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
+                                        event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                            (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
                                             onUserInteraction()
                                             false
                                         }
                                         else -> false
                                     }
                                 }
-                                android.view.MotionEvent.ACTION_BUTTON_RELEASE -> false
-                                // 滚轮与悬停不消费，保留原生行为。
+                                android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
+                                    if (event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
+                                        (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) == 0) {
+                                        secondaryPressed = false
+                                    }
+                                    false
+                                }
                                 else -> false
                             }
                         }
