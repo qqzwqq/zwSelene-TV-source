@@ -146,17 +146,24 @@ class PlayerController(
                         // 视频层只观察鼠标/触摸，不消费左键序列；右键在 DOWN 与 GenericMotion
                         // 两种设备上报路径间去重，释放时明确复位，避免连续右键只响应一次。
                         isClickable = false
-                        var secondaryPressed = false
+                        var lastSecondaryEventTime = Long.MIN_VALUE
+                        var lastSecondaryDeviceId = -1
                         var primaryPressed = false
+                        fun dispatchSecondary(event: android.view.MotionEvent) {
+                            val duplicate = event.deviceId == lastSecondaryDeviceId &&
+                                kotlin.math.abs(event.eventTime - lastSecondaryEventTime) <= 60L
+                            if (!duplicate) {
+                                lastSecondaryEventTime = event.eventTime
+                                lastSecondaryDeviceId = event.deviceId
+                                onSecondaryClick()
+                            }
+                        }
                         setOnTouchListener { _, event ->
                             when (event.actionMasked) {
                                 android.view.MotionEvent.ACTION_DOWN -> {
                                     val secondary = event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY != 0
                                     if (secondary) {
-                                        if (!secondaryPressed) {
-                                            secondaryPressed = true
-                                            onSecondaryClick()
-                                        }
+                                        dispatchSecondary(event)
                                         true
                                     } else {
                                         if (!primaryPressed) {
@@ -168,7 +175,6 @@ class PlayerController(
                                 }
                                 android.view.MotionEvent.ACTION_UP,
                                 android.view.MotionEvent.ACTION_CANCEL -> {
-                                    secondaryPressed = false
                                     primaryPressed = false
                                     false
                                 }
@@ -182,10 +188,7 @@ class PlayerController(
                                         event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
                                             (event.actionButton == 0 &&
                                                 (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0) -> {
-                                            if (!secondaryPressed) {
-                                                secondaryPressed = true
-                                                onSecondaryClick()
-                                            }
+                                            dispatchSecondary(event)
                                             true
                                         }
                                         event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
@@ -201,10 +204,6 @@ class PlayerController(
                                     }
                                 }
                                 android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
-                                    if (event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
-                                        (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) == 0) {
-                                        secondaryPressed = false
-                                    }
                                     if (event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
                                         (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) == 0) {
                                         primaryPressed = false
