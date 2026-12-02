@@ -236,7 +236,7 @@ private fun PanelTabItem(
         Box(
             modifier = modifier
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .mouseClickable(onEnterContent)
+                .mouseClickable { onFocused(); onEnterContent() }
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方内容网格丢焦
                 .focusProperties {
                     up = upTarget
