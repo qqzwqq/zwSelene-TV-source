@@ -6,6 +6,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -271,6 +272,7 @@ fun SettingsTab(
                     .weight(1f)
                     .fillMaxHeight()
                     .verticalScroll(rightScrollState)
+                    .focusGroup()
             ) {
                 // 顶部留白，与左侧二维码标题对齐
                 Spacer(modifier = Modifier.height(48.dp))
@@ -1719,10 +1721,7 @@ private fun SettingRow(
             modifier = modifier
                 .fillMaxWidth()
                 .onFocusChanged { isFocused = it.isFocused }
-                .onKeyEvent { event ->
-                    // 拦截左右方向键，阻止焦点移动
-                    event.key == Key.DirectionLeft || event.key == Key.DirectionRight
-                },
+                ,
             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
             colors = ClickableSurfaceDefaults.colors(
