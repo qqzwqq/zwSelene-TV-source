@@ -623,7 +623,16 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
             .focusProperties { exit = { FocusRequester.Cancel } },
     ) {
 
-        controller.VideoSurface(Modifier.fillMaxSize(), onUserInteraction = { wake() })
+        controller.VideoSurface(
+            Modifier.fillMaxSize(),
+            onUserInteraction = { wake() },
+            // 播放页处于独立 Dialog 窗口，Activity 级右键返回收不到这里的鼠标事件；
+            // 由播放器原生 View 识别鼠标右键，直接保存进度并退出播放页。
+            onSecondaryClick = {
+                saveProgress(force = true)
+                onExit()
+            },
+        )
 
         // 弹幕层：叠在画面之上、压暗/控制条之下。区域决定占屏高度（上对齐）：1/3 / 半屏 / 全屏。
         // 只要弹幕开启就常驻挂载（不再按 comments 是否为空卸载/重建）——避免每集开头空窗、切换间隙频繁
