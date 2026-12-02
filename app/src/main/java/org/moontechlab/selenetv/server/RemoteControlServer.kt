@@ -4,7 +4,7 @@ import android.util.Log
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
-import io.ktor.server.netty.*
+import io.ktor.server.cio.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -19,7 +19,7 @@ object RemoteControlServer {
     private const val START_PORT = 28256
     private const val MAX_PORT_ATTEMPTS = 100
 
-    private var server: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
+    private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
     private var currentPort: Int = START_PORT
     private var keyEventCallback: ((Int) -> Unit)? = null
     private var textInputCallback: ((String) -> Unit)? = null
@@ -55,7 +55,7 @@ object RemoteControlServer {
             val port = START_PORT + i
             if (isPortAvailable(port)) {
                 try {
-                    server = embeddedServer(Netty, port = port, host = "0.0.0.0") {
+                    server = embeddedServer(CIO, port = port, host = "0.0.0.0") {
                         configureRouting()
                     }.start(wait = false)
                     currentPort = port
@@ -118,6 +118,7 @@ object RemoteControlServer {
                 }
             }
             get("/api/ping") {
+                Log.d(TAG, "HTTP GET /api/ping received")
                 call.respondText("""{"pong":true}""", ContentType.Application.Json)
             }
         }
