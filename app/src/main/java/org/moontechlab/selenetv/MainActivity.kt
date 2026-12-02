@@ -41,7 +41,8 @@ class MainActivity : ComponentActivity() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activityScope = CoroutineScope(Dispatchers.Main)
-    private var mouseSecondaryPressed = false
+    // 不保存按下状态：部分电视盒不会发送 BUTTON_RELEASE，避免右键状态永久卡住。
+    private var lastMouseBackDispatchUptime = 0L
 
     @SuppressLint("GestureBackNavigation", "RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,45 +94,30 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 右键在不同电视盒上可能分别以 TouchEvent 或 GenericMotionEvent 上报。
-     * 两条路径共用同一状态机，避免一次按键被 DOWN + BUTTON_PRESS 重复处理，
-     * 并且以 actionButton 识别释放动作，不依赖部分设备不准确的 buttonState。
+     * 右键可能通过 ACTION_DOWN 或 ACTION_BUTTON_PRESS 上报。
+     * 不依赖释放事件清状态（部分遥控鼠标不会发送 BUTTON_RELEASE），
+     * 仅对按下事件触发返回，并用短时间窗口合并系统重复上报。
      */
     private fun handleMouseBack(event: MotionEvent): Boolean {
         if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) return false
 
-        val secondaryDown = event.buttonState and MotionEvent.BUTTON_SECONDARY != 0
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_BUTTON_PRESS -> {
-                val isSecondaryPress = if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    secondaryDown
-                } else {
-                    event.actionButton == MotionEvent.BUTTON_SECONDARY ||
-                        (event.actionButton == 0 && secondaryDown)
-                }
-                if (isSecondaryPress) {
-                    if (!mouseSecondaryPressed) {
-                        mouseSecondaryPressed = true
-                        onBackPressedDispatcher.onBackPressed()
-                    }
-                    return true
-                }
-            }
-            MotionEvent.ACTION_BUTTON_RELEASE -> {
-                if (event.actionButton == MotionEvent.BUTTON_SECONDARY ||
-                    (mouseSecondaryPressed && !secondaryDown)) {
-                    mouseSecondaryPressed = false
-                    return true
-                }
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (mouseSecondaryPressed) {
-                    mouseSecondaryPressed = false
-                    return true
-                }
-            }
+        val secondaryPress = when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN ->
+                event.buttonState and MotionEvent.BUTTON_SECONDARY != 0
+            MotionEvent.ACTION_BUTTON_PRESS ->
+                event.actionButton == MotionEvent.BUTTON_SECONDARY ||
+                    (event.actionButton == 0 &&
+                        event.buttonState and MotionEvent.BUTTON_SECONDARY != 0)
+            else -> false
         }
-        return false
+        if (!secondaryPress) return false
+
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastMouseBackDispatchUptime > 120L) {
+            lastMouseBackDispatchUptime = now
+            onBackPressedDispatcher.onBackPressed()
+        }
+        return true
     }
 
     /**
