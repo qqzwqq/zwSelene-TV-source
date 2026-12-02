@@ -242,19 +242,26 @@ class MpvPlayerController(
                     // BUTTON_RELEASE/ACTION_UP 明确清状态，保证可连续多次触发逐层返回。
                     isClickable = false
                     setZOrderOnTop(false)
-                    var secondaryPressed = false
+                    var lastSecondaryEventTime = Long.MIN_VALUE
+                    var lastSecondaryDeviceId = -1
                     var primaryPressed = false
+                    fun dispatchSecondary(event: android.view.MotionEvent) {
+                        val duplicate = event.deviceId == lastSecondaryDeviceId &&
+                            kotlin.math.abs(event.eventTime - lastSecondaryEventTime) <= 60L
+                        if (!duplicate) {
+                            lastSecondaryEventTime = event.eventTime
+                            lastSecondaryDeviceId = event.deviceId
+                            onSecondaryClick()
+                        }
+                    }
                     setOnTouchListener { _, event ->
                         when (event.actionMasked) {
                             android.view.MotionEvent.ACTION_DOWN -> {
                                 val secondary = event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY != 0
                                 if (secondary) {
-                                    if (!secondaryPressed) {
-                                        secondaryPressed = true
-                                        onSecondaryClick()
-                                    }
-                                    true
-                                } else {
+                                        dispatchSecondary(event)
+                                        true
+                                    } else {
                                     if (!primaryPressed) {
                                         primaryPressed = true
                                         onUserInteraction()
@@ -264,7 +271,6 @@ class MpvPlayerController(
                             }
                             android.view.MotionEvent.ACTION_UP,
                             android.view.MotionEvent.ACTION_CANCEL -> {
-                                secondaryPressed = false
                                 primaryPressed = false
                                 false
                             }
@@ -277,11 +283,8 @@ class MpvPlayerController(
                                 when {
                                     event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
                                         (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
-                                        if (!secondaryPressed) {
-                                            secondaryPressed = true
-                                            onSecondaryClick()
-                                        }
-                                        true
+                                        dispatchSecondary(event)
+                                            true
                                     }
                                     event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
                                         (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
@@ -295,10 +298,6 @@ class MpvPlayerController(
                                 }
                             }
                             android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
-                                if (event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
-                                    (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) == 0) {
-                                    secondaryPressed = false
-                                }
                                 if (event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
                                     (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) == 0) {
                                     primaryPressed = false
