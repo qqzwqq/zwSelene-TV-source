@@ -147,6 +147,7 @@ class PlayerController(
                         // 两种设备上报路径间去重，释放时明确复位，避免连续右键只响应一次。
                         isClickable = false
                         var secondaryPressed = false
+                        var primaryPressed = false
                         setOnTouchListener { _, event ->
                             when (event.actionMasked) {
                                 android.view.MotionEvent.ACTION_DOWN -> {
@@ -158,13 +159,17 @@ class PlayerController(
                                         }
                                         true
                                     } else {
-                                        onUserInteraction()
+                                        if (!primaryPressed) {
+                                            primaryPressed = true
+                                            onUserInteraction()
+                                        }
                                         false
                                     }
                                 }
                                 android.view.MotionEvent.ACTION_UP,
                                 android.view.MotionEvent.ACTION_CANCEL -> {
                                     secondaryPressed = false
+                                    primaryPressed = false
                                     false
                                 }
                                 else -> false
@@ -184,7 +189,10 @@ class PlayerController(
                                         }
                                         event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
                                             (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
-                                            onUserInteraction()
+                                            if (!primaryPressed) {
+                                                primaryPressed = true
+                                                onUserInteraction()
+                                            }
                                             false
                                         }
                                         else -> false
@@ -194,6 +202,10 @@ class PlayerController(
                                     if (event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
                                         (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) == 0) {
                                         secondaryPressed = false
+                                    }
+                                    if (event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                        (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) == 0) {
+                                        primaryPressed = false
                                     }
                                     false
                                 }
