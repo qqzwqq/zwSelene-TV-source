@@ -125,10 +125,10 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
 
-    // Ktor Server
-    implementation("io.ktor:ktor-server-core:2.3.12")
-    implementation("io.ktor:ktor-server-netty:2.3.12")
-    implementation("io.ktor:ktor-server-html-builder:2.3.12")
+    // Ktor Server：使用 CIO 协程引擎，避开 Android/WSA 环境中的 Netty 原生传输兼容问题；3.1.2 保留 Release 修复
+    implementation("io.ktor:ktor-server-core:3.1.2")
+    implementation("io.ktor:ktor-server-cio:3.1.2")
+    implementation("io.ktor:ktor-server-html-builder:3.1.2")
     
     // QRCode
     implementation("io.github.g0dkar:qrcode-kotlin:4.2.0")
