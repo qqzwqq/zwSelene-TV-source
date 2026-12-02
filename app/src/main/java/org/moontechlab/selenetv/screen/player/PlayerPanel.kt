@@ -59,6 +59,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -237,8 +239,11 @@ private fun PanelTabItem(
         Box(
             modifier = modifier
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
-                .clickable { onFocused() }
-                // 鼠标/触屏统一走 Compose clickable，确保标签点击同时触发语义点击与焦点系统
+                .pointerInput(label) {
+                    detectTapGestures(onTap = { onFocused() })
+                }
+                // 与进度条使用同一套原始指针点击识别，直接处理电视鼠标左键抬起事件，
+                // 不依赖 clickable 的语义点击/焦点派发链路。
                 // 边缘标签锁住左右，避免方向焦点搜索从首/尾标签溢出到下方内容网格丢焦
                 .focusProperties {
                     up = upTarget
