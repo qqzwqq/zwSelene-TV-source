@@ -754,8 +754,6 @@ private fun YearSortButton(
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
             }
-            // TV Surface 的 onClick 不保证响应普通鼠标左键；原生 clickable 让历史词条可直接点击重搜。
-            .clickable(onClick = onClick)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -1273,6 +1271,8 @@ private fun HistoryTag(
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
             }
+            // 普通鼠标左键点击历史词条时，直接重新执行该关键词搜索。
+            .clickable(onClick = onClick)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
