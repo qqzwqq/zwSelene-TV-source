@@ -1720,8 +1720,7 @@ private fun SettingRow(
             onClick = onClick,
             modifier = modifier
                 .fillMaxWidth()
-                .onFocusChanged { isFocused = it.isFocused }
-                ,
+                .onFocusChanged { isFocused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
             colors = ClickableSurfaceDefaults.colors(
