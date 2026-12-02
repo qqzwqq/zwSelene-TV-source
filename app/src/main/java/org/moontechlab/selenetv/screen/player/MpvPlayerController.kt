@@ -243,6 +243,7 @@ class MpvPlayerController(
                     isClickable = false
                     setZOrderOnTop(false)
                     var secondaryPressed = false
+                    var primaryPressed = false
                     setOnTouchListener { _, event ->
                         when (event.actionMasked) {
                             android.view.MotionEvent.ACTION_DOWN -> {
@@ -254,13 +255,17 @@ class MpvPlayerController(
                                     }
                                     true
                                 } else {
-                                    onUserInteraction()
+                                    if (!primaryPressed) {
+                                        primaryPressed = true
+                                        onUserInteraction()
+                                    }
                                     false
                                 }
                             }
                             android.view.MotionEvent.ACTION_UP,
                             android.view.MotionEvent.ACTION_CANCEL -> {
                                 secondaryPressed = false
+                                primaryPressed = false
                                 false
                             }
                             else -> false
@@ -280,7 +285,10 @@ class MpvPlayerController(
                                     }
                                     event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
                                         (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
-                                        onUserInteraction()
+                                        if (!primaryPressed) {
+                                            primaryPressed = true
+                                            onUserInteraction()
+                                        }
                                         false
                                     }
                                     else -> false
@@ -290,6 +298,10 @@ class MpvPlayerController(
                                 if (event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
                                     (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) == 0) {
                                     secondaryPressed = false
+                                }
+                                if (event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
+                                    (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) == 0) {
+                                    primaryPressed = false
                                 }
                                 false
                             }
