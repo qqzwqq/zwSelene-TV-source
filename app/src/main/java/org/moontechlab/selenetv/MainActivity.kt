@@ -41,8 +41,9 @@ class MainActivity : ComponentActivity() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activityScope = CoroutineScope(Dispatchers.Main)
-    // 不保存按下状态：部分电视盒不会发送 BUTTON_RELEASE，避免右键状态永久卡住。
-    private var lastMouseBackDispatchUptime = 0L
+    // 只合并同一次物理按键经不同分发入口重复上报的事件，不抑制后续右键。
+    private var lastMouseBackEventTime = Long.MIN_VALUE
+    private var lastMouseBackDeviceId = -1
 
     @SuppressLint("GestureBackNavigation", "RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,9 +113,11 @@ class MainActivity : ComponentActivity() {
         }
         if (!secondaryPress) return false
 
-        val now = android.os.SystemClock.uptimeMillis()
-        if (now - lastMouseBackDispatchUptime > 120L) {
-            lastMouseBackDispatchUptime = now
+        val samePhysicalEvent = event.deviceId == lastMouseBackDeviceId &&
+            kotlin.math.abs(event.eventTime - lastMouseBackEventTime) <= 60L
+        if (!samePhysicalEvent) {
+            lastMouseBackEventTime = event.eventTime
+            lastMouseBackDeviceId = event.deviceId
             onBackPressedDispatcher.onBackPressed()
         }
         return true
