@@ -3,6 +3,7 @@ package org.moontechlab.selenetv.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -94,6 +95,8 @@ fun TransparentFilterSelector(
                 shape = RoundedCornerShape(19.dp)
             )
             .padding(2.2.dp)
+            // 把横向选项作为一个焦点组；外部 FocusRequester 才能可靠进入首个选项。
+            .focusGroup()
     ) {
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
