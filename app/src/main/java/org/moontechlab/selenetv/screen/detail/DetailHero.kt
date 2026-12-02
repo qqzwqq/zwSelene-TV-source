@@ -4,6 +4,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,9 +40,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import org.moontechlab.selenetv.screen.DetailEntry
@@ -173,8 +173,7 @@ internal fun SummaryBlock(
     val shape = RoundedCornerShape(10.dp)
     val containerColor = Color.White.copy(alpha = 0.08f * progress)
     val borderColor = Color.White.copy(alpha = 0.25f * progress)
-    Surface(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused }
@@ -183,17 +182,12 @@ internal fun SummaryBlock(
                 val s = 1f + 0.015f * progress
                 scaleX = s
                 scaleY = s
-            },
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        shape = ClickableSurfaceDefaults.shape(shape = shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = containerColor,
-            focusedContainerColor = containerColor,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, borderColor), shape = shape),
-            focusedBorder = Border(BorderStroke(1.dp, borderColor), shape = shape),
-        ),
+            }
+            .clip(shape)
+            .background(containerColor)
+            .border(BorderStroke(1.dp, borderColor), shape)
+            .clickable(onClick = onClick)
+            .focusable()
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(

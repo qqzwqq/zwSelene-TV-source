@@ -234,10 +234,42 @@ class MpvPlayerController(
     }
 
     @Composable
-    override fun VideoSurface(modifier: Modifier) {
+    override fun VideoSurface(modifier: Modifier, onUserInteraction: () -> Unit) {
         AndroidView(
             factory = { ctx ->
                 SurfaceView(ctx).apply {
+                    // SurfaceView 位于 Android 原生视频层，Compose 的 pointerInput/clickable 无法可靠收到其上的鼠标点击。
+                    // 触摸点击走 OnTouchListener；鼠标主键还可能走独立的 GenericMotionEvent 分发路径。
+                    isClickable = true
+                    setOnTouchListener { _, event ->
+                        // 触摸屏/部分鼠标驱动把主键点击映射为 TouchEvent。
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_DOWN -> {
+                                onUserInteraction()
+                                true
+                            }
+                            android.view.MotionEvent.ACTION_UP,
+                            android.view.MotionEvent.ACTION_CANCEL -> true
+                            else -> false
+                        }
+                    }
+                    // Android 鼠标的 BUTTON_PRESS/RELEASE 属于 GenericMotionEvent，
+                    // 不会进入 OnTouchListener；电视盒/WSA 的鼠标常走这条分发路径。
+                    setOnGenericMotionListener { _, event ->
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
+                                if ((event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) {
+                                    onUserInteraction()
+                                    true
+                                } else false
+                            }
+                            android.view.MotionEvent.ACTION_BUTTON_RELEASE -> {
+                                (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0
+                            }
+                            // 滚轮与悬停不消费，保留原生行为。
+                            else -> false
+                        }
+                    }
                     holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) {
                             if (released) return

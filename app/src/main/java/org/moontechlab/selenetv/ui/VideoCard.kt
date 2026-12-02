@@ -2,6 +2,8 @@ package org.moontechlab.selenetv.ui
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -236,13 +238,7 @@ fun VideoCard(
         sectionKey, videoInfo.source, videoInfo.id,
     )
 
-    Surface(
-        onClick = {
-            // 由卡片自身记录返回目标，确保「记录的 key」与「匹配的 key」永远一致
-            returnFocus?.setTarget(returnKey)
-            onClick()
-        },
-        onLongClick = onLongClick?.let { { it() } },
+    Box(
         modifier = modifier
             .hoverable(interactionSource = hoverInteraction)
             .then(
@@ -253,21 +249,20 @@ fun VideoCard(
             .width(cardWidth)
             .onFocusChanged { focusState ->
                 isFocused = focusState.isFocused
-                // 还原到来源卡片时上报，让 HomeScreen 的还原协程知道 requestFocus 已生效、停止重试
                 if (focusState.isFocused) returnFocus?.markFocused(returnKey)
             }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            },
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f), // 禁用默认缩放，使用自定义动画
-        shape = ClickableSurfaceDefaults.shape(
-            shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius, bottomStart = 0.dp, bottomEnd = 0.dp)
-        ),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = Color.Transparent
-        )
+            }
+            .combinedClickable(
+                onClick = {
+                    returnFocus?.setTarget(returnKey)
+                    onClick()
+                },
+                onLongClick = onLongClick
+            )
+            .focusable()
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
