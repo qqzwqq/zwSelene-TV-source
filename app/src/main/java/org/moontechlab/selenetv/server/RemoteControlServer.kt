@@ -24,6 +24,7 @@ object RemoteControlServer {
     private var keyEventCallback: ((Int) -> Unit)? = null
     private var textInputCallback: ((String) -> Unit)? = null
 
+    @Synchronized
     fun getPort(): Int = currentPort
 
     fun setKeyEventCallback(callback: (Int) -> Unit) {
@@ -43,6 +44,7 @@ object RemoteControlServer {
         textInputCallback = null
     }
 
+    @Synchronized
     fun start(): Boolean {
         if (server != null) {
             Log.d(TAG, "Server already running on port $currentPort")
@@ -68,6 +70,7 @@ object RemoteControlServer {
         return false
     }
 
+    @Synchronized
     fun stop() {
         server?.stop(1000, 2000)
         server = null
