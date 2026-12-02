@@ -625,25 +625,39 @@ private fun LoginQrCodeSection(
 ) {
     var qrBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var remoteUrl by remember { mutableStateOf("") }
+    var qrStatus by remember { mutableStateOf("正在启动遥控器服务…") }
 
-    // 与设置页 Web 遥控器一致：二维码内容为 http://IP:端口/remote_control。
-    // 手机同局域网用浏览器扫码/打开即可远程往登录框输入（D-pad 打字繁琐，引导走 Web 遥控）。
+    // 先确保 Web 服务真实启动，再读取实际端口生成二维码，避免登录页先于后台服务启动而显示失效地址。
+    // RemoteControlServer.start() 有同步保护；若 Application 已经启动服务，这里会安全复用现有实例。
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
+        val result = withContext(Dispatchers.IO) {
             try {
+                if (!RemoteControlServer.start()) {
+                    throw IllegalStateException("遥控器 Web 服务启动失败")
+                }
                 val ips = getAllIpAddresses()
                 val ip = ips.find { it.startsWith("192.168.") } ?: ips.firstOrNull()
+                    ?: throw IllegalStateException("未找到可用的局域网 IPv4 地址")
                 val port = RemoteControlServer.getPort()
-                if (ip != null) {
-                    val url = "http://$ip:$port/remote_control"
-                    remoteUrl = url
-                    val qrBytes = QRCode.ofSquares()
-                        .build(url)
-                        .renderToBytes()
-                    qrBitmap = BitmapFactory.decodeByteArray(qrBytes, 0, qrBytes.size)
-                }
-            } catch (_: Exception) {
+                val url = "http://$ip:$port/remote_control"
+                val qrBytes = QRCode.ofSquares()
+                    .build(url)
+                    .renderToBytes()
+                val bitmap = BitmapFactory.decodeByteArray(qrBytes, 0, qrBytes.size)
+                    ?: throw IllegalStateException("二维码图片生成失败")
+                url to bitmap
+            } catch (e: Exception) {
+                Log.e(TAG, "生成局域网遥控器二维码失败", e)
+                null
             }
+        }
+
+        if (result != null) {
+            remoteUrl = result.first
+            qrBitmap = result.second
+            qrStatus = ""
+        } else {
+            qrStatus = "遥控器服务启动失败，请检查网络后重试"
         }
     }
 
@@ -677,7 +691,7 @@ private fun LoginQrCodeSection(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "生成中...",
+                text = qrStatus.ifEmpty { "生成中..." },
                 fontSize = 12.sp,
                 color = TextGray
             )
