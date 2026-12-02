@@ -146,8 +146,15 @@ class PlayerController(
                         // 视频画面只负责唤醒控制条，不拦截点击序列；否则全屏 PlayerView 会挡住上层 Compose 控制按钮。
                         isClickable = false
                         setOnTouchListener { _, event ->
-                            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) onUserInteraction()
-                            false
+                            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                                if ((event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0) {
+                                    onSecondaryClick()
+                                    true
+                                } else {
+                                    onUserInteraction()
+                                    false
+                                }
+                            } else false
                         }
                         // Android 鼠标 BUTTON_PRESS/RELEASE 属于 GenericMotionEvent，
                         // 不会进入 OnTouchListener；电视盒/WSA 的鼠标常走这条分发路径。
