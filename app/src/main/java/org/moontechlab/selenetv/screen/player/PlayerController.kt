@@ -180,7 +180,8 @@ class PlayerController(
                                 android.view.MotionEvent.ACTION_BUTTON_PRESS -> {
                                     when {
                                         event.actionButton == android.view.MotionEvent.BUTTON_SECONDARY ||
-                                            (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0 -> {
+                                            (event.actionButton == 0 &&
+                                                (event.buttonState and android.view.MotionEvent.BUTTON_SECONDARY) != 0) -> {
                                             if (!secondaryPressed) {
                                                 secondaryPressed = true
                                                 onSecondaryClick()
@@ -188,7 +189,8 @@ class PlayerController(
                                             true
                                         }
                                         event.actionButton == android.view.MotionEvent.BUTTON_PRIMARY ||
-                                            (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0 -> {
+                                            (event.actionButton == 0 &&
+                                                (event.buttonState and android.view.MotionEvent.BUTTON_PRIMARY) != 0) -> {
                                             if (!primaryPressed) {
                                                 primaryPressed = true
                                                 onUserInteraction()
