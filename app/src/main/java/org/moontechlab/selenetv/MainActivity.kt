@@ -93,22 +93,20 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 保留 Android/Compose 原生鼠标分发。
-     *
-     * 之前将鼠标左键重新构造成触摸事件，但在实际 TV/WSA 环境中没有解决点击问题。
-     * Compose 原生 clickable/TV Surface 能处理鼠标、触摸、悬停及键盘交互，因此左键、
-     * 移动、滚轮等事件直接交给系统分发；仅保留鼠标右键作为返回键的兼容处理。
+     * 右键在不同电视盒上可能分别以 TouchEvent 或 GenericMotionEvent 上报。
+     * 两条路径共用同一状态机，避免一次按键被 DOWN + BUTTON_PRESS 重复处理，
+     * 并且以 actionButton 识别释放动作，不依赖部分设备不准确的 buttonState。
      */
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) {
-            return super.dispatchTouchEvent(event)
-        }
+    private fun handleMouseBack(event: MotionEvent): Boolean {
+        if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) return false
 
-        val secondary = event.buttonState and MotionEvent.BUTTON_SECONDARY != 0
-
+        val secondaryDown = event.buttonState and MotionEvent.BUTTON_SECONDARY != 0
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                if (secondary) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_BUTTON_PRESS -> {
+                val isSecondaryPress = secondaryDown ||
+                    (event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS &&
+                        event.actionButton == MotionEvent.BUTTON_SECONDARY)
+                if (isSecondaryPress) {
                     if (!mouseSecondaryPressed) {
                         mouseSecondaryPressed = true
                         onBackPressedDispatcher.onBackPressed()
@@ -116,36 +114,32 @@ class MainActivity : ComponentActivity() {
                     return true
                 }
             }
-
-            MotionEvent.ACTION_BUTTON_PRESS -> {
-                if (secondary && !mouseSecondaryPressed) {
-                    mouseSecondaryPressed = true
-                    onBackPressedDispatcher.onBackPressed()
-                    return true
-                }
-            }
-
             MotionEvent.ACTION_BUTTON_RELEASE -> {
-                if (mouseSecondaryPressed && !secondary) {
+                if (event.actionButton == MotionEvent.BUTTON_SECONDARY || !secondaryDown) {
                     mouseSecondaryPressed = false
                     return true
                 }
             }
-
-            MotionEvent.ACTION_UP -> {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (mouseSecondaryPressed) {
                     mouseSecondaryPressed = false
                     return true
                 }
             }
-
-            MotionEvent.ACTION_CANCEL -> {
-                mouseSecondaryPressed = false
-            }
         }
+        return false
+    }
 
-        // 鼠标左键、移动、悬停和滚轮全部由 Android 原生分发给 Compose。
-        return super.dispatchTouchEvent(event)
+    /**
+     * 左键、移动、悬停和滚轮仍交给 Android/Compose 原生分发；
+     * 这里只接管鼠标右键，作为与遥控器 BACK 相同的逐层返回操作。
+     */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        return if (handleMouseBack(event)) true else super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        return if (handleMouseBack(event)) true else super.dispatchGenericMotionEvent(event)
     }
 
     // 返回键完全自管（修复真机播放页返回失效，同时杜绝重复分发）：
