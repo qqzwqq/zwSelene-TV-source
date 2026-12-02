@@ -321,8 +321,8 @@ private fun LiveChannelTile(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
-            // 使用 Compose 原生 clickable 直接接收鼠标左键，确保点击频道卡片执行选台回调。
-            .clickable(onClick = onClick)
+            // 与选集卡片、换源卡片保持一致：TV Surface 点击 + 鼠标左键补偿。
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 困焦，交 onExitUp 走清焦+回交流程）；
             // 下行按「上」→ 默认几何上移到本列上行；下行按「下」→ 锁住（网格下方无目标）。
