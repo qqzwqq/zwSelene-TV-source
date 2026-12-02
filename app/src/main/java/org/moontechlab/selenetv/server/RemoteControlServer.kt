@@ -19,7 +19,7 @@ object RemoteControlServer {
     private const val START_PORT = 28256
     private const val MAX_PORT_ATTEMPTS = 100
 
-    private var server: ApplicationEngine? = null
+    private var server: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
     private var currentPort: Int = START_PORT
     private var keyEventCallback: ((Int) -> Unit)? = null
     private var textInputCallback: ((String) -> Unit)? = null
