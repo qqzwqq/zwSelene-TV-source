@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
@@ -38,8 +39,6 @@ import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -1334,17 +1333,14 @@ private fun SourceSelectItem(
 
     val textColor = if (isFocused) TextFocused else TextDefault
 
-    Surface(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .onFocusChanged { isFocused = it.isFocused },
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = ItemBgDefault,
-            focusedContainerColor = ItemBgFocused
-        )
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isFocused) ItemBgFocused else ItemBgDefault)
+            .clickable(onClick = onClick)
+            .focusable()
+            .onFocusChanged { isFocused = it.isFocused }
     ) {
         Row(
             modifier = Modifier
@@ -1716,17 +1712,14 @@ private fun SettingRow(
     val valueColor = if (isFocused) focusTextColor else TextGray
 
     Column {
-        Surface(
-            onClick = onClick,
+        Box(
             modifier = modifier
                 .fillMaxWidth()
-                .onFocusChanged { isFocused = it.isFocused },
-            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = focusFill
-            )
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (isFocused) focusFill else Color.Transparent)
+                .clickable(onClick = onClick)
+                .focusable()
+                .onFocusChanged { isFocused = it.isFocused }
         ) {
             Row(
                 modifier = Modifier
