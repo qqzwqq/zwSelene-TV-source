@@ -566,6 +566,7 @@ private fun EpisodeChip(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 容器困焦，交给 onExitUp 走清焦+回交流程）；
             // 下行按「上」→ 走默认几何搜索上移到本列上行；下行按「下」→ 锁住（网格下方无目标）。
@@ -646,6 +647,7 @@ private fun SourceTile(
         modifier = modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
+            .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 换源是 LazyRow，同样困焦：按「上」交给 onExitUp 走清焦+回交标签栏流程；「下」锁住。
             .onKeyEvent { e ->
