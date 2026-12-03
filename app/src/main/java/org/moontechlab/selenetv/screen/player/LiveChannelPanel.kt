@@ -206,14 +206,13 @@ private fun LivePanelTabItem(
                 .focusable()
                 .clip(RoundedCornerShape(9.dp))
                 // 焦点态 = 实心白底（全场最高对比，与内容卡白描边焦点同源）；选中但未聚焦时无底，靠下划线标记
-                .background(if (focused) Color.White else Color.Transparent)
+                .background(if (focused || selected) Color.White else Color.Transparent)
                 .padding(horizontal = 18.dp, vertical = 8.dp),
         ) {
             Text(
                 text = label,
                 color = when {
-                    focused -> Color(0xFF0A0A0A)
-                    selected -> Color.White
+                    focused || selected -> Color(0xFF0A0A0A)
                     else -> Color.White.copy(alpha = 0.45f)
                 },
                 fontSize = 17.sp,
