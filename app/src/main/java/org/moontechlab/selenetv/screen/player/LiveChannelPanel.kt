@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,7 +59,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerMoveFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -291,7 +292,8 @@ private fun LiveChannelTile(
 ) {
     val context = LocalContext.current
     var focused by remember { mutableStateOf(false) }
-    var hovered by remember { mutableStateOf(false) }
+    val hoverInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by hoverInteractionSource.collectIsHoveredAsState()
     val highlighted = focused || hovered
     val scale by animateFloatAsState(
         targetValue = if (highlighted) 1.07f else 1f,
@@ -324,10 +326,7 @@ private fun LiveChannelTile(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
-            .pointerMoveFilter(
-                onEnter = { hovered = true; false },
-                onExit = { hovered = false; false },
-            )
+            .hoverable(hoverInteractionSource)
             // 鼠标悬停与遥控器焦点共用突出动画，但分别维护状态。
             .mouseClickable(onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
