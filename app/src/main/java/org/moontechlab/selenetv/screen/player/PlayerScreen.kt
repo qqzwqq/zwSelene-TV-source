@@ -117,7 +117,8 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
         onDispose {}
     }
 
-    var controlsVisible by remember { mutableStateOf(true) }
+    // 播放页进入时先保持控制栏收起：鼠标第一次左键只唤出控制栏，第二次点击画面空白处才切换播放/暂停。
+    var controlsVisible by remember { mutableStateOf(false) }
     var currentEpisode by remember { mutableIntStateOf(launch.episodeIndex) }
     var currentSourceKey by remember { mutableStateOf(launch.selectedSourceKey) }
     var panelOpen by remember { mutableStateOf(false) }
