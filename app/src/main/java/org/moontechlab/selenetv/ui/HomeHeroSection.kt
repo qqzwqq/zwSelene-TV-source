@@ -141,10 +141,7 @@ fun HomeHeroSection(
                     )
                     Spacer(Modifier.height(18.dp))
                     // 两个按钮保留截图中的视觉层次；整个 Hero 仍由同一个已验证点击区域响应。
-                    Row(horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HeroActionVisual("▶  立即播放", true)
-                        HeroActionVisual("ⓘ  查看详情", false)
-                    }
+                    HeroActionVisual("▶  立即播放", true)
                 }
 
                 // 右侧竖版海报独立展示，背景横幅仍在其后完整铺满。
@@ -182,11 +179,11 @@ fun HomeHeroSection(
 @Composable
 private fun HeroActionVisual(label: String, primary: Boolean) {
     Box(
-        Modifier.clip(RoundedCornerShape(11.dp))
-            .background(if (primary) Color(0xFF4B4B4B).copy(alpha = 0.94f) else Color(0xFF292929).copy(alpha = 0.94f))
-            .padding(horizontal = 18.dp, vertical = 10.dp)
+        Modifier.clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF4B4B4B).copy(alpha = 0.94f))
+            .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
-        Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
