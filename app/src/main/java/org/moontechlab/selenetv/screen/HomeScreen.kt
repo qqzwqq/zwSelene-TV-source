@@ -339,6 +339,27 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                 LivePlayerScreen(launch = launch, onExit = { liveLaunch = null })
             }
         }
+
+        val retainedShortDramaId = remember { mutableStateOf<String?>(null) }
+        shortDramaSeriesId?.let { retainedShortDramaId.value = it }
+        AnimatedVisibility(
+            visible = shortDramaSeriesId != null,
+            enter = slideInHorizontally(
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                initialOffsetX = { fullWidth -> fullWidth },
+            ),
+            exit = slideOutHorizontally(
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                targetOffsetX = { fullWidth -> fullWidth },
+            ),
+        ) {
+            retainedShortDramaId.value?.let { seriesId ->
+                ShortDramaPlayerScreen(
+                    seriesId = seriesId,
+                    onExit = { shortDramaSeriesId = null },
+                )
+            }
+        }
     }
 }
 
