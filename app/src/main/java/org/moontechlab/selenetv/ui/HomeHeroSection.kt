@@ -54,10 +54,38 @@ fun HomeHeroSection(
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().height(258.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF26384D), Color(0xFF17202D), Color(0xFF10151D))))
-                    .padding(start = 34.dp, end = 30.dp, top = 24.dp, bottom = 22.dp)
+                    .background(Color(0xFF17202D))
             ) {
-                Column(modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.72f), verticalArrangement = Arrangement.Center) {
+                // 首页 Hero 之前只有渐变底色，没有实际海报组件；现在显示当前推荐影片封面。
+                CoverImage(
+                    rawUrl = current.cover,
+                    contentDescription = current.title,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.46f),
+                    timeoutMs = 4500,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFF17202D),
+                                    Color(0xFF17202D).copy(alpha = 0.94f),
+                                    Color(0xFF17202D).copy(alpha = 0.52f),
+                                    Color.Transparent,
+                                )
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = 34.dp, end = 30.dp, top = 24.dp, bottom = 22.dp)
+                ) {
+                Column(modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.64f), verticalArrangement = Arrangement.Center) {
                     Text("为你推荐  ·  " + (selectedIndex + 1) + "/" + videos.size, color = Color(0xFF8FC7FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
                     Text(current.title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -100,6 +128,7 @@ fun HomeHeroSection(
                         Box(Modifier.width(if (index == selectedIndex) 20.dp else 6.dp).height(6.dp)
                             .background(if (index == selectedIndex) Color(0xFF72B7FF) else Color.White.copy(alpha = 0.35f), RoundedCornerShape(99.dp)))
                     }
+                }
                 }
             }
         }
