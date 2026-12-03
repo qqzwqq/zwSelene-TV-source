@@ -2,6 +2,9 @@ name: TV 版测试构建（不发布）
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/home-recommendations-hongguo-shortdrama
 
 permissions:
   contents: read
