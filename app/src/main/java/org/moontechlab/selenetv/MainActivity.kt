@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activityScope = CoroutineScope(Dispatchers.Main)
+    private var mouseSecondaryPressed = false
     @SuppressLint("GestureBackNavigation", "RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         // 在 super.onCreate 之前调整 density
@@ -106,6 +109,58 @@ class MainActivity : ComponentActivity() {
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * 只拦截鼠标右键作为返回；左键、移动、悬停和滚轮全部交给 Android/Compose 原生分发。
+     * 不把鼠标左键伪装成触摸事件，避免详情页及播放控件收到不完整的指针事件序列。
+     */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            return super.dispatchTouchEvent(event)
+        }
+
+        val secondaryPressed =
+            event.buttonState and MotionEvent.BUTTON_SECONDARY != 0
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if (secondaryPressed) {
+                    if (!mouseSecondaryPressed) {
+                        mouseSecondaryPressed = true
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_BUTTON_PRESS -> {
+                if (secondaryPressed && !mouseSecondaryPressed) {
+                    mouseSecondaryPressed = true
+                    onBackPressedDispatcher.onBackPressed()
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_BUTTON_RELEASE -> {
+                if (mouseSecondaryPressed && !secondaryPressed) {
+                    mouseSecondaryPressed = false
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_UP -> {
+                if (mouseSecondaryPressed) {
+                    mouseSecondaryPressed = false
+                    return true
+                }
+            }
+
+            MotionEvent.ACTION_CANCEL -> mouseSecondaryPressed = false
+        }
+
+        // 尤其不能消费 BUTTON_PRIMARY：Compose clickable/combinedClickable 依赖原生事件序列。
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onDestroy() {
