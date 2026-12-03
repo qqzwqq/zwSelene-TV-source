@@ -22,6 +22,23 @@ private fun serverProxyOrNull(originalUrl: String): String? {
 }
 
 /**
+ * 豆瓣封面候选地址：先尝试用户当前配置，再依次回退到已支持的官方与镜像 CDN。
+ * 不改变设置项，只在当前地址加载失败/超时时由 CoverImage 尝试下一个地址。
+ */
+fun getImageUrlCandidatesSync(originalUrl: String): List<String> {
+    if (originalUrl.isBlank()) return emptyList()
+    if (!originalUrl.contains("doubanio.com")) return listOf(getImageUrlSync(originalUrl))
+
+    val configured = getImageUrlSync(originalUrl)
+    val official = originalUrl.replace(DOUBAN_IMAGE_REGEX, "img3.doubanio.com")
+    val tencent = originalUrl.replace(DOUBAN_IMAGE_REGEX, "img.doubanio.cmliussss.net")
+    val aliyun = originalUrl.replace(DOUBAN_IMAGE_REGEX, "img.doubanio.cmliussss.com")
+    return listOf(configured, originalUrl, official, tencent, aliyun)
+        .filter { it.startsWith("https://") || it.startsWith("http://") }
+        .distinct()
+}
+
+/**
  * 获取处理后的图片 URL：
  * - 豆瓣（doubanio.com）按 DoubanImageSource 改写
  * - Bangumi（lain.bgm.tv / bgm.tv）按 BangumiImageSource 改写
