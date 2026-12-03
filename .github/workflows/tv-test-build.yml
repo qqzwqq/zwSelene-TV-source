@@ -8,6 +8,7 @@ on:
       - fix/tv-dialog-player-mouse-v4
       - fix/tv-panel-tabs-click-v5
       - fix/player-panel-tab-mouse-click-v6
+      - fix/player-panel-tab-mouse-click-v8
 
 permissions:
   contents: read
