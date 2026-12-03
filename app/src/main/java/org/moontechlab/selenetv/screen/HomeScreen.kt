@@ -81,6 +81,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     val homeTabFocusRequester = remember { FocusRequester() }
     val movieCategoryFocusRequester = remember { FocusRequester() }
     val tvCategoryFocusRequester = remember { FocusRequester() }
+    val shortDramaFocusRequester = remember { FocusRequester() }
     val animeCategoryFocusRequester = remember { FocusRequester() }
     val showCategoryFocusRequester = remember { FocusRequester() }
     val liveFocusRequester = remember { FocusRequester() }
@@ -225,6 +226,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                             "home" -> homeTabFocusRequester.requestFocus()
                             "movies" -> movieCategoryFocusRequester.requestFocus()
                             "series" -> tvCategoryFocusRequester.requestFocus()
+                            "shortdrama" -> shortDramaFocusRequester.requestFocus()
                             "anime" -> animeCategoryFocusRequester.requestFocus()
                             "show" -> showCategoryFocusRequester.requestFocus()
                             "live" -> liveFocusRequester.requestFocus()
@@ -259,12 +261,18 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                     focusRequester = homeTabFocusRequester,
                     scrollState = scrollState,
                     onVideoSelected = openDetail,
+                    onOpenDetail = openDetail,
                     homeRefreshKey = homeRefreshKey,
                 )
                 "movies" -> MovieTab(
                     categoryFocusRequester = movieCategoryFocusRequester,
                     scrollState = scrollState,
                     onVideoSelected = openDetail,
+                )
+                "shortdrama" -> ShortDramaTab(
+                    focusRequester = shortDramaFocusRequester,
+                    scrollState = scrollState,
+                    onOpenDetail = openDetailFromSearch,
                 )
                 "series" -> TvTab(
                     categoryFocusRequester = tvCategoryFocusRequester,
