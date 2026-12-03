@@ -2,6 +2,7 @@ package org.moontechlab.selenetv.ui
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
@@ -255,12 +256,23 @@ fun VideoCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .combinedClickable(
-                onClick = {
-                    returnFocus?.setTarget(returnKey)
-                    onClick()
-                },
-                onLongClick = onLongClick
+            // 普通推荐卡片走标准 clickable，避免无长按需求时仍使用长按手势识别器；
+            // 只有播放记录/收藏等确实需要长按菜单的卡片才使用 combinedClickable。
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        onClick = {
+                            returnFocus?.setTarget(returnKey)
+                            onClick()
+                        },
+                        onLongClick = onLongClick
+                    )
+                } else {
+                    Modifier.clickable {
+                        returnFocus?.setTarget(returnKey)
+                        onClick()
+                    }
+                }
             )
             .focusable()
     ) {
