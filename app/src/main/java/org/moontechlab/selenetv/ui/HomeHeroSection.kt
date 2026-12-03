@@ -1,7 +1,8 @@
 package org.moontechlab.selenetv.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,7 @@ import kotlinx.coroutines.delay
 import org.moontechlab.selenetv.model.VideoInfo
 
 /** 首页大幅推荐位：自动轮播，支持鼠标点击与遥控器左右键。 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeHeroSection(
     videos: List<VideoInfo>,
@@ -55,10 +57,13 @@ fun HomeHeroSection(
                 .clip(RoundedCornerShape(22.dp))
                 .background(if (heroFocused) Color(0xFF293B52) else Color(0xFF202B3B))
                 .onFocusChanged { heroFocused = it.isFocused }
-                .clickable {
-                    android.util.Log.d("HomeHeroSection", "Hero clicked: title=${current.title}, source=${current.source}, id=${current.id}")
-                    onOpenDetail(current)
-                }
+                .combinedClickable(
+                    onClick = {
+                        android.util.Log.d("HomeHeroSection", "Hero clicked: title=${current.title}, source=${current.source}, id=${current.id}")
+                        onOpenDetail(current)
+                    },
+                    onLongClick = null,
+                )
                 .focusable(),
         ) {
             Box(
