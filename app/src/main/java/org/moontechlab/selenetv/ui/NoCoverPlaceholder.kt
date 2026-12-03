@@ -99,9 +99,9 @@ fun CoverImage(
 
     LaunchedEffect(candidateIndex) {
         delay(timeoutMs)
-        if (!isSuccess && candidateIndex < candidates.lastIndex) {
+        if (state !is AsyncImagePainter.State.Success && candidateIndex < candidates.lastIndex) {
             candidateIndex++
-        } else if (!isSuccess) {
+        } else if (state !is AsyncImagePainter.State.Success) {
             timedOut = true
         }
     }
