@@ -60,10 +60,7 @@ fun HomeHeroSection(
                 CoverImage(
                     rawUrl = current.cover,
                     contentDescription = current.title,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.46f),
+                    modifier = Modifier.fillMaxSize(),
                     timeoutMs = 4500,
                 )
                 Box(
@@ -98,29 +95,20 @@ fun HomeHeroSection(
                     ).joinToString("  ·  ")
                     Text(metadata, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(20.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            onClick = { onPlay(current) },
-                            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
-                            colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF4A9EFF), focusedContainerColor = Color(0xFF70B5FF)),
-                        ) { Text("▶  选择播放源", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) }
-                        Spacer(Modifier.width(10.dp))
-                        Surface(
-                            onClick = { onOpenDetail(current) },
-                            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
-                            colors = ClickableSurfaceDefaults.colors(
-                                containerColor = Color(0x22FFFFFF),
-                                focusedContainerColor = Color(0xFF3B526B)
-                            ),
-                        ) {
-                            Text(
-                                "查看详情",
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                            )
-                        }
+                    // 整张推荐横幅统一响应点击，避免 TV Surface 内嵌套多个可点击 Surface
+                    // 在部分电视遥控器/鼠标事件分发下互相拦截，导致点击看似无效。
+                    Box(
+                        modifier = Modifier
+                            .background(Color(0xFF4A9EFF), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            "▶  进入详情 · 选择播放源",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     }
                 }
                 Row(modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
