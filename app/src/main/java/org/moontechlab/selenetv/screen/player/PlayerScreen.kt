@@ -945,7 +945,11 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
                             .clipToBounds(),
                     ) {
                         Row(
-                            modifier = Modifier\n                                .fillMaxWidth()\n                                .clip(RoundedCornerShape(8.dp))\n                                .clickable { openPanel() }\n                                .padding(top = 6.dp, bottom = 4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { openPanel() }
+                                .padding(top = 6.dp, bottom = 4.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
