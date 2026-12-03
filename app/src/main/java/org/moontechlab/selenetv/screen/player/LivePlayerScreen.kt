@@ -219,6 +219,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         val mouseBackDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     controller.VideoSurface(
         Modifier.fillMaxSize(),
+        // 直播画面左键直接切换暂停/播放；togglePlay 内部会同步唤出控制栏。
+        onUserInteraction = { togglePlay() },
         onSecondaryClick = { mouseBackDispatcher?.onBackPressed() },
     )
 
