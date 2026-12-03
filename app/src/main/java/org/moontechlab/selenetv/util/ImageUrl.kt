@@ -4,7 +4,7 @@ import org.moontechlab.selenetv.service.AppDataService
 import java.net.URLEncoder
 
 /** 预编译正则，避免每次调用重复创建 */
-private val DOUBAN_IMAGE_REGEX = Regex("""img\\d+\\.doubanio\\.com""")
+private val DOUBAN_IMAGE_REGEX = Regex("""img\d+\.doubanio\.com""")
 
 /** Bangumi 官方图片 host；命中即视为 Bangumi 图片，按 Bangumi 图片源配置改写。 */
 private val BANGUMI_IMAGE_HOSTS = listOf("lain.bgm.tv", "bgm.tv")
