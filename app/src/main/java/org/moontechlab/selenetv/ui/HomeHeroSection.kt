@@ -1,6 +1,10 @@
 package org.moontechlab.selenetv.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.onFocusChanged
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,8 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import org.moontechlab.selenetv.model.VideoInfo
@@ -31,6 +33,7 @@ fun HomeHeroSection(
     if (videos.isEmpty()) return
     var selectedIndex by remember(videos) { mutableIntStateOf(0) }
     val current = videos[selectedIndex.coerceIn(videos.indices)]
+    var heroFocused by remember { mutableStateOf(false) }
     LaunchedEffect(videos, selectedIndex) {
         if (videos.size > 1) { delay(6500); selectedIndex = (selectedIndex + 1) % videos.size }
     }
@@ -45,12 +48,18 @@ fun HomeHeroSection(
                 }
             }
     ) {
-        Surface(
-            onClick = { onOpenDetail(current) },
-            modifier = Modifier.fillMaxWidth().height(258.dp),
-            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(22.dp)),
-            colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF202B3B), focusedContainerColor = Color(0xFF293B52)),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.015f),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(258.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(if (heroFocused) Color(0xFF293B52) else Color(0xFF202B3B))
+                .onFocusChanged { heroFocused = it.isFocused }
+                .clickable {
+                    android.util.Log.d("HomeHeroSection", "Hero clicked: title=${current.title}, source=${current.source}, id=${current.id}")
+                    onOpenDetail(current)
+                }
+                .focusable(),
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().height(258.dp)
