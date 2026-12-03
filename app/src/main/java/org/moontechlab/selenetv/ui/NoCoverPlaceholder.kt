@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,7 +31,7 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import kotlinx.coroutines.delay
-import org.moontechlab.selenetv.util.getImageUrlSync
+import org.moontechlab.selenetv.util.getImageUrlCandidatesSync
 
 /**
  * 封面缺失 / 加载失败时的兜底占位:自适应填满父级,衬在卡片现有深色背景上居中显示一个手绘
@@ -91,28 +92,55 @@ fun CoverImage(
     modifier: Modifier = Modifier,
     timeoutMs: Long = 5000,
 ) {
-    val url = getImageUrlSync(rawUrl)
-    val looksLikeUrl = url.startsWith("http://") || url.startsWith("https://")
-    if (!looksLikeUrl) {
+    val candidates = remember(rawUrl) { getImageUrlCandidatesSync(rawUrl) }
+    if (candidates.isEmpty()) {
         NoCoverPlaceholder(modifier)
         return
     }
-    var state by remember(url) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
-    var timedOut by remember(url) { mutableStateOf(false) }
-    LaunchedEffect(url) {
-        delay(timeoutMs)
-        timedOut = true
+
+    var candidateIndex by remember(candidates) { mutableIntStateOf(0) }
+    val activeUrl = candidates.getOrNull(candidateIndex)
+    if (activeUrl == null) {
+        NoCoverPlaceholder(modifier)
+        return
     }
-    val isSuccess = state is AsyncImagePainter.State.Success
-    val failed = state is AsyncImagePainter.State.Error || (timedOut && !isSuccess)
+
+    var state by remember(activeUrl) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    }
+    var timedOut by remember(activeUrl) { mutableStateOf(false) }
+
+    // 每个 CDN 单独给加载窗口；超时后自动尝试下一个地址。
+    LaunchedEffect(activeUrl) {
+        delay(timeoutMs)
+        if (state !is AsyncImagePainter.State.Success) {
+            if (candidateIndex < candidates.lastIndex) {
+                candidateIndex += 1
+            } else {
+                timedOut = true
+            }
+        }
+    }
+
     Box(modifier) {
         AsyncImage(
-            model = url,
+            model = activeUrl,
             contentDescription = contentDescription,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
-            onState = { state = it },
+            onState = { next ->
+                state = next
+                if (next is AsyncImagePainter.State.Error) {
+                    if (candidateIndex < candidates.lastIndex) {
+                        candidateIndex += 1
+                    } else {
+                        timedOut = true
+                    }
+                }
+            },
         )
-        if (failed) NoCoverPlaceholder(Modifier.fillMaxSize())
+        if (timedOut || (state is AsyncImagePainter.State.Error && candidateIndex >= candidates.lastIndex)) {
+            NoCoverPlaceholder(Modifier.fillMaxSize())
+        }
     }
 }
