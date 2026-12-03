@@ -50,3 +50,27 @@ fun getImageUrlSync(originalUrl: String): String {
         else -> originalUrl
     }
 }
+
+/**
+ * 图片加载备用地址。豆瓣原图经常因网络线路、CDN 或防盗链导致直连失败，
+ * 因此按「用户选定地址 → 原始地址 → 腾讯 CDN → 阿里云 CDN → 豆瓣官方 CDN」顺序逐个尝试。
+ * 非豆瓣图片仍只返回原地址，不会把其它站点图片错误改写到豆瓣 CDN。
+ */
+fun getImageUrlCandidatesSync(originalUrl: String): List<String> {
+    if (originalUrl.isBlank()) return emptyList()
+
+    val preferred = getImageUrlSync(originalUrl)
+    if (!originalUrl.contains("doubanio.com")) return listOf(preferred).filter(::isHttpUrl)
+
+    val candidates = listOf(
+        preferred,
+        originalUrl,
+        originalUrl.replace(DOUBAN_IMAGE_REGEX, "img.doubanio.cmliussss.net"),
+        originalUrl.replace(DOUBAN_IMAGE_REGEX, "img.doubanio.cmliussss.com"),
+        originalUrl.replace(DOUBAN_IMAGE_REGEX, "img3.doubanio.com"),
+    )
+    return candidates.filter(::isHttpUrl).distinct()
+}
+
+private fun isHttpUrl(url: String): Boolean =
+    url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
