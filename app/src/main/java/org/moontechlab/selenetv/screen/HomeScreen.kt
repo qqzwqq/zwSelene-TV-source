@@ -46,7 +46,8 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     // 详情页作为覆盖层渲染（而非导航目的地），首页组合保持存活 → 数据与焦点不丢失。
     var detailEntry by remember { mutableStateOf<DetailEntry?>(null) }
 
-    var liveLaunch by remember { mutableStateOf<org.moontechlab.selenetv.screen.player.LiveLaunch?>(null) }\n    var shortDramaSeriesId by remember { mutableStateOf<String?>(null) }
+    var liveLaunch by remember { mutableStateOf<org.moontechlab.selenetv.screen.player.LiveLaunch?>(null) }
+    var shortDramaSeriesId by remember { mutableStateOf<String?>(null) }
 
     // 详情关闭后把焦点确定性还原到来源卡片
     val detailReturn = remember { DetailReturnFocusState() }
@@ -83,6 +84,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     val tvCategoryFocusRequester = remember { FocusRequester() }
     val animeCategoryFocusRequester = remember { FocusRequester() }
     val showCategoryFocusRequester = remember { FocusRequester() }
+    val shortDramaFocusRequester = remember { FocusRequester() }
     val liveFocusRequester = remember { FocusRequester() }
     val settingsFocusRequester = remember { FocusRequester() }
     
@@ -227,6 +229,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                             "series" -> tvCategoryFocusRequester.requestFocus()
                             "anime" -> animeCategoryFocusRequester.requestFocus()
                             "show" -> showCategoryFocusRequester.requestFocus()
+                            "shortdrama" -> shortDramaFocusRequester.requestFocus()
                             "live" -> liveFocusRequester.requestFocus()
                             "settings" -> settingsFocusRequester.requestFocus()
                         }
@@ -280,6 +283,11 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                     categoryFocusRequester = showCategoryFocusRequester,
                     scrollState = scrollState,
                     onVideoSelected = openDetail,
+                )
+                "shortdrama" -> ShortDramaTab(
+                    focusRequester = shortDramaFocusRequester,
+                    scrollState = scrollState,
+                    onDramaClick = { seriesId -> shortDramaSeriesId = seriesId },
                 )
                 "live" -> LiveTab(
                     focusRequester = liveFocusRequester,
