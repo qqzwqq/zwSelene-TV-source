@@ -278,7 +278,7 @@ private fun PanelTabItem(
                 .height(3.dp)
                 .clip(RoundedCornerShape(2.dp))
                 // 聚焦时白底胶囊已是焦点，撤掉下划线避免重复；仅在「选中但焦点已下沉到内容区」时用下划线标记当前标签
-                .background(if (selected && !focused) Color.White else Color.Transparent),
+                .background(Color.Transparent),
         )
     }
 }
