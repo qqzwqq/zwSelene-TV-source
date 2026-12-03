@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
@@ -25,8 +24,6 @@ import org.moontechlab.selenetv.model.ShortDrama
 import org.moontechlab.selenetv.model.toVideoInfo
 import org.moontechlab.selenetv.service.ShortDramaService
 import org.moontechlab.selenetv.ui.VideoCardSource
-import org.moontechlab.selenetv.ui.grid.GRID_CARD_WIDTH
-import org.moontechlab.selenetv.ui.grid.GRID_COLUMNS
 import org.moontechlab.selenetv.ui.grid.GRID_PAGE_LIMIT
 import org.moontechlab.selenetv.ui.grid.GridFilterRow
 import org.moontechlab.selenetv.ui.grid.MediaGridScaffold
@@ -41,11 +38,7 @@ fun ShortDramaTab(
     onDramaClick: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val configuration = LocalConfiguration.current
-    val horizontalPadding = maxOf(
-        20f,
-        (configuration.screenWidthDp - GRID_CARD_WIDTH * GRID_COLUMNS) / 2f
-    ).dp
+    val horizontalPadding = 58.dp
     val sourceFocusRequester = remember { FocusRequester() }
 
     var dramas by remember { mutableStateOf<List<ShortDrama>>(emptyList()) }
