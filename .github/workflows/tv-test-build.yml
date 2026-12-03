@@ -10,6 +10,7 @@ on:
       - fix/player-panel-tab-mouse-click-v6
       - fix/player-panel-tab-mouse-click-v8
       - fix/player-panel-mouse-live-highlight-v9
+      - fix/home-recommendation-clicks
 
 permissions:
   contents: read
