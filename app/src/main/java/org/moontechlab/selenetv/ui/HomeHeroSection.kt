@@ -76,8 +76,23 @@ fun HomeHeroSection(
                             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
                             colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF4A9EFF), focusedContainerColor = Color(0xFF70B5FF)),
                         ) { Text("▶  立即播放", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) }
-                        Spacer(Modifier.width(12.dp))
-                        Text("按确定键查看详情", color = Color.White.copy(alpha = 0.58f), fontSize = 12.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Surface(
+                            onClick = { onOpenDetail(current) },
+                            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
+                            colors = ClickableSurfaceDefaults.colors(
+                                containerColor = Color(0x22FFFFFF),
+                                focusedContainerColor = Color(0xFF3B526B)
+                            ),
+                        ) {
+                            Text(
+                                "查看详情",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                            )
+                        }
                     }
                 }
                 Row(modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
