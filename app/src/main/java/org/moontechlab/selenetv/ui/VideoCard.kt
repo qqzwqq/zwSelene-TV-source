@@ -375,6 +375,8 @@ fun VideoCard(
                     from == VideoCardSource.DOUBAN
                 val hasProgress = videoInfo.playTime > 0L && videoInfo.totalTime > 0L
                 val badgeText: String? = when {
+                    videoInfo.source == "hongguo" && videoInfo.totalEpisodes > 1 ->
+                        "全${videoInfo.totalEpisodes}集"
                     videoInfo.totalEpisodes > 1 ->
                         if (videoInfo.index == 0) "${videoInfo.totalEpisodes}"
                         else "${videoInfo.index}/${videoInfo.totalEpisodes}"
@@ -519,7 +521,8 @@ fun VideoCard(
 
             // 来源标签（SOURCE 卡片的主标题已是源名，无需重复渲染来源 chip）
             if ((from == VideoCardSource.PLAYRECORD ||
-                 from == VideoCardSource.FAVORITE) &&
+                 from == VideoCardSource.FAVORITE ||
+                 videoInfo.source == "hongguo") &&
                 videoInfo.sourceName.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
