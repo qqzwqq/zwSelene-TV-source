@@ -121,4 +121,3 @@ fun HomeHeroSection(
             }
         }
     }
-}
