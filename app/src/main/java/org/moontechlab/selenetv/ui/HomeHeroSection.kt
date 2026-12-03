@@ -20,10 +20,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import org.moontechlab.selenetv.model.VideoInfo
+import org.moontechlab.selenetv.service.ApiResponse
+import org.moontechlab.selenetv.service.DoubanService
 
-/** 首页大幅推荐位：自动轮播，支持鼠标点击与遥控器左右键。 */
+/** 首页电影推荐：左侧影片信息与简介，右侧完整竖版海报，支持遥控器和鼠标。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeHeroSection(
@@ -33,12 +36,33 @@ fun HomeHeroSection(
     modifier: Modifier = Modifier,
 ) {
     if (videos.isEmpty()) return
+    val context = LocalContext.current
+    val doubanService = remember { DoubanService.getInstance(context) }
     var selectedIndex by remember(videos) { mutableIntStateOf(0) }
     val current = videos[selectedIndex.coerceIn(videos.indices)]
     var heroFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(videos, selectedIndex) {
-        if (videos.size > 1) { delay(6500); selectedIndex = (selectedIndex + 1) % videos.size }
+    var summary by remember(current.id) { mutableStateOf<String?>(null) }
+    var loadingSummary by remember(current.id) { mutableStateOf(false) }
+
+    LaunchedEffect(videos, selectedIndex, heroFocused) {
+        if (videos.size > 1 && !heroFocused) {
+            delay(6500)
+            selectedIndex = (selectedIndex + 1) % videos.size
+        }
     }
+    LaunchedEffect(current.id, current.doubanId) {
+        summary = null
+        val doubanId = current.doubanId
+        if (!doubanId.isNullOrBlank()) {
+            loadingSummary = true
+            when (val result = doubanService.getDoubanDetails(doubanId)) {
+                is ApiResponse.Success -> summary = result.data.summary?.trim()?.takeIf { it.isNotBlank() }
+                is ApiResponse.Error -> android.util.Log.w("HomeHeroSection", "推荐简介加载失败: ${result.message}")
+            }
+            loadingSummary = false
+        }
+    }
+
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 35.dp, vertical = 10.dp)
             .focusGroup().onPreviewKeyEvent { event ->
@@ -50,88 +74,131 @@ fun HomeHeroSection(
                 }
             }
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(258.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(if (heroFocused) Color(0xFF293B52) else Color(0xFF202B3B))
-                .onFocusChanged { heroFocused = it.isFocused }
-                .combinedClickable(
-                    onClick = {
-                        android.util.Log.d("HomeHeroSection", "Hero clicked: title=${current.title}, source=${current.source}, id=${current.id}")
-                        onOpenDetail(current)
-                    },
-                    onLongClick = null,
-                )
-                .focusable(),
+        Row(
+            modifier = Modifier.fillMaxWidth().height(292.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFF08090B))
+                .onFocusChanged { heroFocused = it.hasFocus }
+                .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(258.dp)
-                    .background(Color(0xFF17202D))
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 28.dp),
+                verticalArrangement = Arrangement.Center
             ) {
-                // 首页 Hero 之前只有渐变底色，没有实际海报组件；现在显示当前推荐影片封面。
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MetaPill("为你推荐", Color(0xFFB8323D))
+                    current.rate?.takeIf { it.isNotBlank() && it != "0.0" }?.let { MetaPill("★ $it", Color(0xFF5A4A24)) }
+                    current.year.takeIf { it.isNotBlank() && it != "unknown" }?.let { MetaPill(it, Color(0xFF292929)) }
+                    if (current.totalEpisodes > 1) MetaPill("${current.totalEpisodes} 集", Color(0xFF253C55))
+                    MetaPill(current.sourceName.ifBlank { "精选影片" }, Color(0xFF253C55))
+                }
+                Spacer(Modifier.height(17.dp))
+                Text(
+                    current.title, color = Color.White, fontSize = 31.sp,
+                    fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = summary ?: if (loadingSummary) "正在加载影片简介…" else "精选影片推荐，点击查看详情，选择可用播放源。",
+                    color = Color(0xFFD0D0D0), fontSize = 14.sp, lineHeight = 21.sp,
+                    maxLines = 4, overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(19.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HeroActionButton(
+                        label = "▶  立即播放",
+                        focusedColor = Color(0xFF5B5B5B),
+                        onClick = {
+                            android.util.Log.d("HomeHeroSection", "Hero play clicked: ${current.title}, ${current.source}, ${current.id}")
+                            onPlay(current)
+                        }
+                    )
+                    HeroActionButton(
+                        label = "ⓘ  查看详情",
+                        focusedColor = Color(0xFF343434),
+                        onClick = {
+                            android.util.Log.d("HomeHeroSection", "Hero detail clicked: ${current.title}, ${current.source}, ${current.id}")
+                            onOpenDetail(current)
+                        }
+                    )
+                }
+            }
+
+            // 竖版海报独立显示，Fit 保留完整画面；海报本身也可点击进入详情。
+            Box(
+                modifier = Modifier.width(166.dp).fillMaxHeight()
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(Color(0xFF20242B))
+                    .combinedClickable(
+                        onClick = {
+                            android.util.Log.d("HomeHeroSection", "Hero poster clicked: ${current.title}, ${current.id}")
+                            onOpenDetail(current)
+                        },
+                        onLongClick = null
+                    )
+                    .focusable()
+            ) {
                 CoverImage(
                     rawUrl = current.cover,
                     contentDescription = current.title,
                     modifier = Modifier.fillMaxSize(),
                     timeoutMs = 4500,
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color(0xFF17202D),
-                                    Color(0xFF17202D).copy(alpha = 0.94f),
-                                    Color(0xFF17202D).copy(alpha = 0.52f),
-                                    Color.Transparent,
-                                )
-                            )
-                        )
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 34.dp, end = 30.dp, top = 24.dp, bottom = 22.dp)
-                ) {
-                Column(modifier = Modifier.align(Alignment.CenterStart).fillMaxWidth(0.64f), verticalArrangement = Arrangement.Center) {
-                    Text("为你推荐  ·  " + (selectedIndex + 1) + "/" + videos.size, color = Color(0xFF8FC7FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
-                    Text(current.title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(9.dp))
-                    val metadata = listOfNotNull(
-                        current.year.takeIf { it.isNotBlank() && it != "unknown" },
-                        current.rate?.takeIf { it.isNotBlank() }?.let { "评分 " + it },
-                        if (current.totalEpisodes > 1) current.totalEpisodes.toString() + " 集" else null,
-                        current.sourceName.takeIf { it.isNotBlank() },
-                    ).joinToString("  ·  ")
-                    Text(metadata, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(20.dp))
-                    // 整张推荐横幅统一响应点击，避免 TV Surface 内嵌套多个可点击 Surface
-                    // 在部分电视遥控器/鼠标事件分发下互相拦截，导致点击看似无效。
-                    Box(
-                        modifier = Modifier
-                            .background(Color(0xFF4A9EFF), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 20.dp, vertical = 10.dp)
-                    ) {
-                        Text(
-                            "▶  进入详情 · 选择播放源",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    }
-                }
-                Row(modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    videos.take(8).forEachIndexed { index, _ ->
-                        Box(Modifier.width(if (index == selectedIndex) 20.dp else 6.dp).height(6.dp)
-                            .background(if (index == selectedIndex) Color(0xFF72B7FF) else Color.White.copy(alpha = 0.35f), RoundedCornerShape(99.dp)))
-                    }
-                }
+                if (heroFocused) {
+                    Box(Modifier.fillMaxSize().background(Color.Transparent))
                 }
             }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            videos.take(8).forEachIndexed { index, _ ->
+                Box(
+                    Modifier.padding(horizontal = 3.dp).width(if (index == selectedIndex) 19.dp else 6.dp)
+                        .height(6.dp).clip(RoundedCornerShape(99.dp))
+                        .background(if (index == selectedIndex) Color(0xFFE64B55) else Color.White.copy(alpha = 0.42f))
+                )
+            }
+        }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HeroActionButton(
+    label: String,
+    focusedColor: Color,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier.clip(RoundedCornerShape(12.dp))
+            .background(if (focused) focusedColor else Color(0xFF292929))
+            .onFocusChanged { focused = it.isFocused }
+            .combinedClickable(
+                onClick = {
+                    android.util.Log.d("HomeHeroSection", "Hero action button clicked: $label")
+                    onClick()
+                },
+                onLongClick = null
+            )
+            .focusable()
+            .padding(horizontal = 19.dp, vertical = 11.dp)
+    ) {
+        Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun MetaPill(text: String, color: Color) {
+    Box(
+        Modifier.clip(RoundedCornerShape(5.dp)).background(color)
+            .padding(horizontal = 9.dp, vertical = 5.dp)
+    ) {
+        Text(text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
