@@ -7,6 +7,10 @@ on:
       - fix/tv-settings-live-click-back-v3
       - fix/tv-dialog-player-mouse-v4
       - fix/tv-panel-tabs-click-v5
+      - fix/player-panel-tab-mouse-click-v6
+      - fix/player-panel-tab-mouse-click-v8
+      - fix/player-panel-mouse-live-highlight-v9
+      - fix/home-recommendation-clicks
 
 permissions:
   contents: read

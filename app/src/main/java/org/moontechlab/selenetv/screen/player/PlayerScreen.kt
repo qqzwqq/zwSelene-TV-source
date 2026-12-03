@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import org.moontechlab.selenetv.screen.detail.sourceKey
+import org.moontechlab.selenetv.ui.tvHiddenControlsShield
 
 private const val SEEK_STEP_MS = 10_000L
 private const val AUTO_HIDE_MS = 5_000L
@@ -115,7 +117,8 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
         onDispose {}
     }
 
-    var controlsVisible by remember { mutableStateOf(true) }
+    // 播放页进入时先保持控制栏收起：鼠标第一次左键只唤出控制栏，第二次点击画面空白处才切换播放/暂停。
+    var controlsVisible by remember { mutableStateOf(false) }
     var currentEpisode by remember { mutableIntStateOf(launch.episodeIndex) }
     var currentSourceKey by remember { mutableStateOf(launch.selectedSourceKey) }
     var panelOpen by remember { mutableStateOf(false) }
@@ -751,6 +754,8 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // alpha=0 的控制层仍参与命中测试；隐藏时优先截获点击并唤醒控制条。
+                    .tvHiddenControlsShield(controlsVisible) { wake() }
                     .graphicsLayer { alpha = ctrlAlpha }
                     .background(
                         // 底边收到 0xCC，与面板顶端同值 → 衔接无硬边（面板背景 0xCC→0xF2 续接加深）
@@ -944,7 +949,11 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
                             .clipToBounds(),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { openPanel() }
+                                .padding(top = 6.dp, bottom = 4.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
+import org.moontechlab.selenetv.ui.mouseClickable
+import org.moontechlab.selenetv.ui.tvHiddenControlsShield
 import kotlinx.coroutines.delay
 import org.moontechlab.selenetv.model.LiveChannel
 import org.moontechlab.selenetv.service.MediaHttp
@@ -216,6 +219,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         val mouseBackDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     controller.VideoSurface(
         Modifier.fillMaxSize(),
+        // 直播画面左键直接切换暂停/播放；togglePlay 内部会同步唤出控制栏。
+        onUserInteraction = { togglePlay() },
         onSecondaryClick = { mouseBackDispatcher?.onBackPressed() },
     )
 
@@ -304,6 +309,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // alpha=0 的控制层仍参与命中测试；隐藏时优先截获点击并唤醒控制条。
+                    .tvHiddenControlsShield(controlsVisible) { wake() }
                     .graphicsLayer { alpha = ctrlAlpha }
                     .background(
                         Brush.verticalGradient(
@@ -328,7 +335,11 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                     if (!panelOpen) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { openPanel() }
+                                .padding(vertical = 4.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -387,6 +398,8 @@ private fun LiveOsd(
             .focusRequester(focusRequester)
             .onFocusChanged { if (it.isFocused) onFocused() }
             .focusProperties { up = FocusRequester.Cancel }
+            // TV Surface 的 D-pad 处理不等于普通指针点击；显式补充鼠标/触屏点击。
+            .mouseClickable { if (controlsVisible) onToggle() else onWake() }
             .onKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 // 返回键一律交给 BackHandler 处理：不在此唤醒控制条，否则会与「隐藏/退出」逻辑打架

@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -204,14 +206,13 @@ private fun LivePanelTabItem(
                 .focusable()
                 .clip(RoundedCornerShape(9.dp))
                 // 焦点态 = 实心白底（全场最高对比，与内容卡白描边焦点同源）；选中但未聚焦时无底，靠下划线标记
-                .background(if (focused) Color.White else Color.Transparent)
+                .background(if (focused || selected) Color.White else Color.Transparent)
                 .padding(horizontal = 18.dp, vertical = 8.dp),
         ) {
             Text(
                 text = label,
                 color = when {
-                    focused -> Color(0xFF0A0A0A)
-                    selected -> Color.White
+                    focused || selected -> Color(0xFF0A0A0A)
                     else -> Color.White.copy(alpha = 0.45f)
                 },
                 fontSize = 17.sp,
@@ -227,7 +228,7 @@ private fun LivePanelTabItem(
                 .height(3.dp)
                 .clip(RoundedCornerShape(2.dp))
                 // 聚焦时白底胶囊已是焦点，撤掉下划线避免重复；仅在「选中但焦点已下沉到频道网格」时用下划线标记当前分组
-                .background(if (selected && !focused) Color.White else Color.Transparent),
+                .background(Color.Transparent),
         )
     }
 }
@@ -290,8 +291,11 @@ private fun LiveChannelTile(
 ) {
     val context = LocalContext.current
     var focused by remember { mutableStateOf(false) }
+    val hoverInteractionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by hoverInteractionSource.collectIsHoveredAsState()
+    val highlighted = focused || hovered
     val scale by animateFloatAsState(
-        targetValue = if (focused) 1.05f else 1f,
+        targetValue = if (highlighted) 1.07f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 400f),
         label = "live_channel_scale",
     )
@@ -314,15 +318,16 @@ private fun LiveChannelTile(
     }
     // 焦点环只在聚焦时出现（白圈），是全卡唯一的「整圈描边」——专属焦点语义。
     // 「在看」不再用绿框（会和白焦点环撞形态、被误读成焦点），改为 logo 右上角绿圆点角标。
-    val logoBorderColor = if (focused) Color.White else null
+    val logoBorderColor = when { focused -> Color.White; hovered -> Color(0xFF64D8FF); else -> null }
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
-            // 与选集卡片、换源卡片保持一致：TV Surface 点击 + 鼠标左键补偿。
+            // 先让悬停交互处理鼠标进入/离开，再由独立指针监听处理点击，避免两者互相干扰。
             .mouseClickable(onClick)
+            .hoverable(hoverInteractionSource)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 困焦，交 onExitUp 走清焦+回交流程）；
             // 下行按「上」→ 默认几何上移到本列上行；下行按「下」→ 锁住（网格下方无目标）。
@@ -374,7 +379,7 @@ private fun LiveChannelTile(
                             .crossfade(true)
                             .build(),
                         contentDescription = channel.name,
-                        modifier = Modifier.fillMaxSize().padding(if (focused) 5.dp else 7.dp),
+                        modifier = Modifier.fillMaxSize().padding(if (highlighted) 5.dp else 7.dp),
                         contentScale = ContentScale.Fit,
                     )
                 } else {

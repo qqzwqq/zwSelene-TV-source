@@ -66,7 +66,9 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     // 返回目标由被点击的 VideoCard 自行记录（setTarget），保证 key 唯一且与匹配一致
     val openDetail: (VideoInfo) -> Unit = remember {
         { video ->
+            android.util.Log.d("HomeScreen", "openDetail received: title=${video.title}, source=${video.source}, id=${video.id}")
             detailEntry = detailEntryFor(video)
+            android.util.Log.d("HomeScreen", "detailEntry assigned: ${detailEntry?.javaClass?.simpleName}")
         }
     }
 
@@ -155,6 +157,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     }
 
     LaunchedEffect(detailEntry) {
+        android.util.Log.d("HomeScreen", "detailEntry state changed: ${detailEntry?.javaClass?.simpleName ?: "null"}")
         if (detailEntry != null) {
             hadDetailOpen = true
         } else if (hadDetailOpen) {
@@ -259,6 +262,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                     focusRequester = homeTabFocusRequester,
                     scrollState = scrollState,
                     onVideoSelected = openDetail,
+                    onOpenDetail = openDetail,
                     homeRefreshKey = homeRefreshKey,
                 )
                 "movies" -> MovieTab(

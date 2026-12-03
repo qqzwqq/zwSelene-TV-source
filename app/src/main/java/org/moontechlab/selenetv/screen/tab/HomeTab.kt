@@ -38,6 +38,7 @@ import org.moontechlab.selenetv.ui.CardMenuItem
 import org.moontechlab.selenetv.ui.ConfirmDialog
 import org.moontechlab.selenetv.ui.RecommendSection
 import org.moontechlab.selenetv.ui.VideoCardSource
+import org.moontechlab.selenetv.ui.HomeHeroSection
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -45,6 +46,7 @@ fun HomeTab(
     focusRequester: FocusRequester = remember { FocusRequester() },
     scrollState: ScrollState = rememberScrollState(),
     onVideoSelected: (VideoInfo) -> Unit = {},
+    onOpenDetail: (VideoInfo) -> Unit = onVideoSelected,
     homeRefreshKey: Int = 0,
 ) {
     val context = LocalContext.current
@@ -363,6 +365,13 @@ fun HomeTab(
         ) {
             // 顶部留出 TabSwitcher 的空间 + 额外间距
             Spacer(modifier = Modifier.height(64.dp))
+
+            // 首页 Hero 推荐：从现有热门电影/剧集数据中轮播，不额外请求接口。
+            HomeHeroSection(
+                videos = (hotMovies + hotTvShows).distinctBy { it.source + "+" + it.id }.take(8),
+                onPlay = onOpenDetail,
+                onOpenDetail = onOpenDetail,
+            )
             
             // 播放历史 - 仅登录后、且有数据/加载中/有错误时显示（#4 未登录隐藏）
             if (isLoggedIn && (playRecords.isNotEmpty() || isLoadingPlayRecords || errorPlayRecords != null)) {
