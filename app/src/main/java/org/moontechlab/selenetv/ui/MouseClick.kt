@@ -22,9 +22,9 @@ fun Modifier.mouseClickable(onClick: () -> Unit): Modifier =
  * 隐藏期间由外层在 Initial pass 截获点击，避免透明按钮/胶囊吞掉点击；
  * 只处理指针事件，不注册 focusable 或 KeyEvent，不改变遥控器焦点链。
  */
-fun Modifier.tvHiddenControlsShield(enabled: Boolean, onTap: () -> Unit): Modifier =
-    if (!enabled) {
-        pointerInput(enabled, onTap) {
+fun Modifier.tvHiddenControlsShield(controlsVisible: Boolean, onTap: () -> Unit): Modifier =
+    if (!controlsVisible) {
+        pointerInput(controlsVisible, onTap) {
             awaitEachGesture {
                 val down = awaitFirstDown(
                     requireUnconsumed = false,
