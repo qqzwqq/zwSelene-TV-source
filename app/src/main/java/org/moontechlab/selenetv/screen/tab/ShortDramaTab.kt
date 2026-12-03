@@ -39,7 +39,7 @@ fun ShortDramaTab(
 ) {
     val scope = rememberCoroutineScope()
     val horizontalPadding = 58.dp
-    val sourceFocusRequester = remember { FocusRequester() }
+    val gridContentFocusRequester = remember { FocusRequester() }
 
     var dramas by remember { mutableStateOf<List<ShortDrama>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
@@ -80,20 +80,20 @@ fun ShortDramaTab(
         scrollState = scrollState,
         horizontalPadding = horizontalPadding,
         cardGap = 28.dp,
-        contentFocusRequester = focusRequester,
+        contentFocusRequester = gridContentFocusRequester,
         resetKey = Unit,
         itemToVideoInfo = { it.toVideoInfo() },
         itemToSource = { VideoCardSource.SOURCE },
         onItemClick = { onDramaClick(it.id) },
         onRetry = { loadData(reset = true) },
         onLoadMore = { loadData() },
-        onContentNavigateUp = { sourceFocusRequester.requestFocus() },
+        onContentNavigateUp = { focusRequester.requestFocus() },
         filterSection = {
             GridFilterRow(label = "来源") {
                 Row {
                     Box(
                         modifier = Modifier
-                            .focusRequester(sourceFocusRequester)
+                            .focusRequester(focusRequester)
                             .focusable()
                     ) {
                         Text(text = "红果短剧 · 官方推荐")
