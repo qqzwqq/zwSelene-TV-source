@@ -106,7 +106,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     
     // 当焦点不在 TabSwitcher 时，拦截返回键，滚动到顶部并聚焦 TabSwitcher
     // （详情覆盖层打开时由 DetailScreen 自己的 BackHandler 处理，这里禁用）
-    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && !isTabSwitcherFocused) {
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && selectedTabId != "shortdrama" && !isTabSwitcherFocused) {
         coroutineScope.launch {
             scrollState.animateScrollTo(0)
         }
@@ -114,10 +114,14 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     }
 
     // 当焦点在 TabSwitcher 且不在首页时，拦截返回键，切换到首页
-    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && isTabSwitcherFocused && selectedTabId != "home") {
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && selectedTabId != "shortdrama" && isTabSwitcherFocused && selectedTabId != "home") {
         selectedTabId = "home"
     }
     
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && selectedTabId == "shortdrama") {
+        selectedTabId = "home"
+    }
+
     // 创建渐变背景
     val gradientBrush = Brush.verticalGradient(
         0.0f to Color(0xFF0a0a0a),
