@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,12 +31,11 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import kotlinx.coroutines.delay
-import org.moontechlab.selenetv.util.getImageUrlSync
+import org.moontechlab.selenetv.util.getImageUrlCandidatesSync
 
 /**
- * 封面缺失 / 加载失败时的兜底占位:自适应填满父级,衬在卡片现有深色背景上居中显示一个手绘
- * 「图片」图标(圆角框 + 太阳 + 山)+ 「暂无封面」文字。单色克制、手绘不引依赖,适配任意卡片尺寸/比例。
- * 自身不画背景,沿用调用方卡片底色。
+ * 封面缺失 / 加载失败时的兜底:自适应填满父级,衬在卡片现有深色背景上居中显示一个手绘
+ * 「图片」图标(圆角框 + 太阳 + 山)+ 「暂无封面」文字。自身不画背景,沿用调用方卡片底色。
  */
 @Composable
 fun NoCoverPlaceholder(modifier: Modifier = Modifier) {
@@ -49,7 +49,6 @@ fun NoCoverPlaceholder(modifier: Modifier = Modifier) {
             val w = size.width
             val h = size.height
             val sw = w * 0.06f
-            // 外框圆角矩形
             drawRoundRect(
                 color = tint,
                 topLeft = Offset(sw, sw),
@@ -57,9 +56,7 @@ fun NoCoverPlaceholder(modifier: Modifier = Modifier) {
                 cornerRadius = CornerRadius(w * 0.12f),
                 style = Stroke(width = sw),
             )
-            // 太阳(小圆)
             drawCircle(color = tint, radius = w * 0.10f, center = Offset(w * 0.34f, h * 0.36f))
-            // 山(折线三角)
             val mountain = Path().apply {
                 moveTo(w * 0.20f, h * 0.74f)
                 lineTo(w * 0.46f, h * 0.50f)
@@ -76,43 +73,54 @@ fun NoCoverPlaceholder(modifier: Modifier = Modifier) {
 }
 
 /**
- * 卡片封面图:统一处理「无封面 / 加载失败 / 长时间加载不出来」的兜底。
- * - 非 http(s) URL(空、"null"、相对路径等)→ 直接占位。
- * - 加载失败(Error)→ 占位。
- * - [timeoutMs] 内仍未成功(含某些源连接挂死、无任何终止事件的情况)→ 占位。
- *
- * 不依赖 Coil/OkHttp 的超时是否生效:用 composable 级计时兜底,确保任何加载不出的情况都落到占位。
- * 已传入 [getImageUrlSync] 之前的原始 URL 即可,内部会做豆瓣 CDN 替换。
+ * 卡片封面图：豆瓣图片按用户设置的首选地址加载；失败或超时后自动切换腾讯、阿里云及官方 CDN。
+ * 每个地址单独计时，避免某条线路连接挂起时整张卡片一直空白。
  */
 @Composable
 fun CoverImage(
     rawUrl: String,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    timeoutMs: Long = 5000,
+    timeoutMs: Long = 4000,
 ) {
-    val url = getImageUrlSync(rawUrl)
-    val looksLikeUrl = url.startsWith("http://") || url.startsWith("https://")
-    if (!looksLikeUrl) {
+    val candidates = remember(rawUrl) { getImageUrlCandidatesSync(rawUrl) }
+    if (candidates.isEmpty()) {
         NoCoverPlaceholder(modifier)
         return
     }
-    var state by remember(url) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
-    var timedOut by remember(url) { mutableStateOf(false) }
-    LaunchedEffect(url) {
-        delay(timeoutMs)
-        timedOut = true
+
+    var candidateIndex by remember(candidates) { mutableIntStateOf(0) }
+    var state by remember(candidateIndex) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
     }
+    var timedOut by remember(candidateIndex) { mutableStateOf(false) }
+    val isLastCandidate = candidateIndex >= candidates.lastIndex
     val isSuccess = state is AsyncImagePainter.State.Success
-    val failed = state is AsyncImagePainter.State.Error || (timedOut && !isSuccess)
+
+    LaunchedEffect(candidateIndex) {
+        delay(timeoutMs)
+        if (!isSuccess && candidateIndex < candidates.lastIndex) {
+            candidateIndex++
+        } else if (!isSuccess) {
+            timedOut = true
+        }
+    }
+
     Box(modifier) {
         AsyncImage(
-            model = url,
+            model = candidates[candidateIndex],
             contentDescription = contentDescription,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
-            onState = { state = it },
+            onState = { newState ->
+                state = newState
+                if (newState is AsyncImagePainter.State.Error && candidateIndex < candidates.lastIndex) {
+                    candidateIndex++
+                }
+            },
         )
-        if (failed) NoCoverPlaceholder(Modifier.fillMaxSize())
+        if (isLastCandidate && (state is AsyncImagePainter.State.Error || timedOut)) {
+            NoCoverPlaceholder(Modifier.fillMaxSize())
+        }
     }
 }
