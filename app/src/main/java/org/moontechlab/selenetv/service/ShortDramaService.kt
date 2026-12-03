@@ -99,6 +99,7 @@ object ShortDramaService {
         return ShortDramaPage(items, items.isNotEmpty() && page < totalPages.coerceAtMost(100))
     }
 
+    // Rank pages serialize their payload under rank_{board}/page in deferred router scripts.
     private fun parseRanking(html: String, page: Int, board: String): ShortDramaPage {
         val routeKey = "rank_$board/page"
         val document = Jsoup.parse(html)
