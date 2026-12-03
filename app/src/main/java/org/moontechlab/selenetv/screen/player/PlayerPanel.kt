@@ -563,8 +563,8 @@ private fun EpisodeChip(
     val numColor = if (focused) Color(0xFF0A0A0A) else if (current) Accent else Color.White.copy(alpha = 0.95f)
     val titleColor = if (focused) Color(0xFF0A0A0A) else Color.White.copy(alpha = 0.82f)
     Surface(
+        onClick = onClick,
         modifier = Modifier
-            .clickable(onClick = onClick)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -643,8 +643,8 @@ private fun SourceTile(
     )
     val shape = RoundedCornerShape(12.dp)
     Surface(
+        onClick = onClick,
         modifier = modifier
-            .clickable(onClick = onClick)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
