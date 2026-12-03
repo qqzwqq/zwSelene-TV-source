@@ -47,6 +47,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     var detailEntry by remember { mutableStateOf<DetailEntry?>(null) }
 
     var liveLaunch by remember { mutableStateOf<org.moontechlab.selenetv.screen.player.LiveLaunch?>(null) }
+    var shortDramaSeriesId by remember { mutableStateOf<String?>(null) }
 
     // 详情关闭后把焦点确定性还原到来源卡片
     val detailReturn = remember { DetailReturnFocusState() }
@@ -105,7 +106,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     
     // 当焦点不在 TabSwitcher 时，拦截返回键，滚动到顶部并聚焦 TabSwitcher
     // （详情覆盖层打开时由 DetailScreen 自己的 BackHandler 处理，这里禁用）
-    BackHandler(enabled = detailEntry == null && liveLaunch == null && !isTabSwitcherFocused) {
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && selectedTabId != "shortdrama" && !isTabSwitcherFocused) {
         coroutineScope.launch {
             scrollState.animateScrollTo(0)
         }
@@ -113,10 +114,14 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     }
 
     // 当焦点在 TabSwitcher 且不在首页时，拦截返回键，切换到首页
-    BackHandler(enabled = detailEntry == null && liveLaunch == null && isTabSwitcherFocused && selectedTabId != "home") {
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && selectedTabId != "shortdrama" && isTabSwitcherFocused && selectedTabId != "home") {
         selectedTabId = "home"
     }
     
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && selectedTabId == "shortdrama") {
+        selectedTabId = "home"
+    }
+
     // 创建渐变背景
     val gradientBrush = Brush.verticalGradient(
         0.0f to Color(0xFF0a0a0a),
@@ -217,6 +222,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
             scrollState = scrollState,
             modifier = Modifier.fillMaxSize(),
             header = {
+                if (selectedTabId != "shortdrama") {
                 TabSwitcher(
                     selectedTabId = selectedTabId,
                     onTabSelected = { tabId -> selectedTabId = tabId },
@@ -240,6 +246,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                     focusRequester = tabSwitcherFocusRequester,
                     onFocusChanged = { hasFocus -> isTabSwitcherFocused = hasFocus }
                 )
+                }
             }
         ) { currentTabId ->
             Box(
@@ -272,7 +279,8 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
                 "shortdrama" -> ShortDramaTab(
                     focusRequester = shortDramaFocusRequester,
                     scrollState = scrollState,
-                    onOpenDetail = openDetailFromSearch,
+                    onDramaClick = { seriesId -> shortDramaSeriesId = seriesId },
+                    onNavigateTab = { tabId -> selectedTabId = tabId },
                 )
                 "series" -> TvTab(
                     categoryFocusRequester = tvCategoryFocusRequester,
@@ -345,6 +353,27 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
         ) {
             retainedLiveLaunch.value?.let { launch ->
                 LivePlayerScreen(launch = launch, onExit = { liveLaunch = null })
+            }
+        }
+
+        val retainedShortDramaId = remember { mutableStateOf<String?>(null) }
+        shortDramaSeriesId?.let { retainedShortDramaId.value = it }
+        AnimatedVisibility(
+            visible = shortDramaSeriesId != null,
+            enter = slideInHorizontally(
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                initialOffsetX = { fullWidth -> fullWidth },
+            ),
+            exit = slideOutHorizontally(
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                targetOffsetX = { fullWidth -> fullWidth },
+            ),
+        ) {
+            retainedShortDramaId.value?.let { seriesId ->
+                ShortDramaPlayerScreen(
+                    seriesId = seriesId,
+                    onExit = { shortDramaSeriesId = null },
+                )
             }
         }
     }
