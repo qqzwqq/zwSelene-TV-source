@@ -85,11 +85,13 @@ fun ShortDramaTab(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableIntStateOf(1) }
     var hasMore by remember { mutableStateOf(false) }
+    var requestToken by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val navScroll = rememberScrollState()
 
     suspend fun loadPage(reset: Boolean) {
-        if (isLoading) return
+        if (isLoading && !reset) return
+        val ticket = ++requestToken
         val requestPage = if (reset) 1 else page + 1
         isLoading = true
         errorMessage = null
@@ -99,13 +101,17 @@ fun ShortDramaTab(
             } else {
                 ShortDramaService.category(selectedCategory, requestPage)
             }
-            dramas = if (reset) result.items else (dramas + result.items).distinctBy { it.id }
-            page = requestPage
-            hasMore = result.hasMore
+            if (ticket == requestToken) {
+                dramas = if (reset) result.items else (dramas + result.items).distinctBy { it.id }
+                page = requestPage
+                hasMore = result.hasMore
+            }
         } catch (error: Exception) {
-            errorMessage = error.message ?: "短剧加载失败，请稍后重试"
+            if (ticket == requestToken) {
+                errorMessage = error.message ?: "短剧加载失败，请稍后重试"
+            }
         } finally {
-            isLoading = false
+            if (ticket == requestToken) isLoading = false
         }
     }
 
