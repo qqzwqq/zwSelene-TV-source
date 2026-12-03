@@ -46,7 +46,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     // 详情页作为覆盖层渲染（而非导航目的地），首页组合保持存活 → 数据与焦点不丢失。
     var detailEntry by remember { mutableStateOf<DetailEntry?>(null) }
 
-    var liveLaunch by remember { mutableStateOf<org.moontechlab.selenetv.screen.player.LiveLaunch?>(null) }
+    var liveLaunch by remember { mutableStateOf<org.moontechlab.selenetv.screen.player.LiveLaunch?>(null) }\n    var shortDramaSeriesId by remember { mutableStateOf<String?>(null) }
 
     // 详情关闭后把焦点确定性还原到来源卡片
     val detailReturn = remember { DetailReturnFocusState() }
@@ -104,7 +104,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     
     // 当焦点不在 TabSwitcher 时，拦截返回键，滚动到顶部并聚焦 TabSwitcher
     // （详情覆盖层打开时由 DetailScreen 自己的 BackHandler 处理，这里禁用）
-    BackHandler(enabled = detailEntry == null && liveLaunch == null && !isTabSwitcherFocused) {
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && !isTabSwitcherFocused) {
         coroutineScope.launch {
             scrollState.animateScrollTo(0)
         }
@@ -112,7 +112,7 @@ fun HomeScreen(navController: androidx.navigation.NavController) {
     }
 
     // 当焦点在 TabSwitcher 且不在首页时，拦截返回键，切换到首页
-    BackHandler(enabled = detailEntry == null && liveLaunch == null && isTabSwitcherFocused && selectedTabId != "home") {
+    BackHandler(enabled = detailEntry == null && liveLaunch == null && shortDramaSeriesId == null && isTabSwitcherFocused && selectedTabId != "home") {
         selectedTabId = "home"
     }
     
