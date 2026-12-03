@@ -369,7 +369,7 @@ fun HomeTab(
             // 首页 Hero 推荐：从现有热门电影/剧集数据中轮播，不额外请求接口。
             HomeHeroSection(
                 videos = (hotMovies + hotTvShows).distinctBy { it.source + "+" + it.id }.take(8),
-                onPlay = onVideoSelected,
+                onPlay = onOpenDetail,
                 onOpenDetail = onOpenDetail,
             )
             
