@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import org.moontechlab.selenetv.screen.detail.sourceKey
+import org.moontechlab.selenetv.ui.tvHiddenControlsShield
 
 private const val SEEK_STEP_MS = 10_000L
 private const val AUTO_HIDE_MS = 5_000L
@@ -752,6 +753,8 @@ fun PlayerScreen(launch: PlayerLaunch, onExit: () -> Unit, modifier: Modifier = 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // alpha=0 的控制层仍参与命中测试；隐藏时优先截获点击并唤醒控制条。
+                    .tvHiddenControlsShield(controlsVisible) { wake() }
                     .graphicsLayer { alpha = ctrlAlpha }
                     .background(
                         // 底边收到 0xCC，与面板顶端同值 → 衔接无硬边（面板背景 0xCC→0xF2 续接加深）
