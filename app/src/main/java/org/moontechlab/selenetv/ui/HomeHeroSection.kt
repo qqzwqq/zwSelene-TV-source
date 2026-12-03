@@ -75,7 +75,7 @@ fun HomeHeroSection(
                             onClick = { onPlay(current) },
                             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(8.dp)),
                             colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF4A9EFF), focusedContainerColor = Color(0xFF70B5FF)),
-                        ) { Text("▶  立即播放", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) }
+                        ) { Text("▶  选择播放源", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) }
                         Spacer(Modifier.width(10.dp))
                         Surface(
                             onClick = { onOpenDetail(current) },
