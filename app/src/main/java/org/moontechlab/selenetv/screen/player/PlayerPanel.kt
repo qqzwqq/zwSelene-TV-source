@@ -240,7 +240,7 @@ private fun PanelTabItem(
         Box(
             modifier = modifier
                 .clip(tabShape)
-                .background(if (focused) Color.White else Color.Transparent)
+                .background(if (focused || selected) Color.White else Color.Transparent)
                 .clickable { onFocused() }
                 .onFocusChanged {
                     focused = it.isFocused
@@ -263,8 +263,7 @@ private fun PanelTabItem(
             Text(
                 text = label,
                 color = when {
-                    focused -> Color(0xFF0A0A0A)
-                    selected -> Color.White
+                    focused || selected -> Color(0xFF0A0A0A)
                     else -> Color.White.copy(alpha = 0.45f)
                 },
                 fontSize = 17.sp,
