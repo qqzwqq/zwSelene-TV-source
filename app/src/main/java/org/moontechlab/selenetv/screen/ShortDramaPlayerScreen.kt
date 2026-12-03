@@ -31,7 +31,6 @@ fun ShortDramaPlayerScreen(
     onExit: () -> Unit,
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var canGoBack by remember { mutableStateOf(false) }
 
     BackHandler {
         val current = webView
@@ -66,7 +65,6 @@ fun ShortDramaPlayerScreen(
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView, url: String) {
-                            canGoBack = view.canGoBack()
                         }
                     }
                     webView = this
@@ -75,7 +73,6 @@ fun ShortDramaPlayerScreen(
             },
             update = { view ->
                 if (webView !== view) webView = view
-                canGoBack = view.canGoBack()
             },
         )
     }
