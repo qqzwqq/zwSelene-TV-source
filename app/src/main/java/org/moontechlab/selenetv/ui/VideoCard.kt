@@ -256,23 +256,12 @@ fun VideoCard(
                 scaleX = scale
                 scaleY = scale
             }
-            // 普通推荐卡片走标准 clickable，避免无长按需求时仍使用长按手势识别器；
-            // 只有播放记录/收藏等确实需要长按菜单的卡片才使用 combinedClickable。
-            .then(
-                if (onLongClick != null) {
-                    Modifier.combinedClickable(
-                        onClick = {
-                            returnFocus?.setTarget(returnKey)
-                            onClick()
-                        },
-                        onLongClick = onLongClick
-                    )
-                } else {
-                    Modifier.clickable {
-                        returnFocus?.setTarget(returnKey)
-                        onClick()
-                    }
-                }
+            .combinedClickable(
+                onClick = {
+                    returnFocus?.setTarget(returnKey)
+                    onClick()
+                },
+                onLongClick = onLongClick
             )
             .focusable()
     ) {
