@@ -229,7 +229,7 @@ private fun LivePanelTabItem(
                 .height(3.dp)
                 .clip(RoundedCornerShape(2.dp))
                 // 聚焦时白底胶囊已是焦点，撤掉下划线避免重复；仅在「选中但焦点已下沉到频道网格」时用下划线标记当前分组
-                .background(if (selected && !focused) Color.White else Color.Transparent),
+                .background(Color.Transparent),
         )
     }
 }
