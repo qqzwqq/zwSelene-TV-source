@@ -325,9 +325,9 @@ private fun LiveChannelTile(
         modifier = Modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onFocusChanged { focused = it.isFocused }
-            .hoverable(hoverInteractionSource)
-            // 鼠标悬停与遥控器焦点共用突出动画，但分别维护状态。
+            // 先让悬停交互处理鼠标进入/离开，再由独立指针监听处理点击，避免两者互相干扰。
             .mouseClickable(onClick)
+            .hoverable(hoverInteractionSource)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             // 上行按「上」→ 离开网格回标签栏（Lazy 困焦，交 onExitUp 走清焦+回交流程）；
             // 下行按「上」→ 默认几何上移到本列上行；下行按「下」→ 锁住（网格下方无目标）。
