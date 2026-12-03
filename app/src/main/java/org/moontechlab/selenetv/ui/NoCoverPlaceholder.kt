@@ -95,7 +95,6 @@ fun CoverImage(
     }
     var timedOut by remember(candidateIndex) { mutableStateOf(false) }
     val isLastCandidate = candidateIndex >= candidates.lastIndex
-    val isSuccess = state is AsyncImagePainter.State.Success
 
     LaunchedEffect(candidateIndex) {
         delay(timeoutMs)
@@ -114,6 +113,7 @@ fun CoverImage(
             contentScale = ContentScale.Crop,
             onState = { newState ->
                 state = newState
+                if (newState is AsyncImagePainter.State.Success) timedOut = false
                 if (newState is AsyncImagePainter.State.Error && candidateIndex < candidates.lastIndex) {
                     candidateIndex++
                 }
