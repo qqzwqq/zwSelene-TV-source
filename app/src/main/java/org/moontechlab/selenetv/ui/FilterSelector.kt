@@ -3,6 +3,7 @@ package org.moontechlab.selenetv.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
@@ -111,7 +112,7 @@ private fun FilterOptionItem(
     // 聚焦时的缩放动画 (弹簧效果: friction=8, tension=100)
     // Spring 参数转换: dampingRatio ≈ friction/10, stiffness ≈ tension
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.05f else 1f,
+        targetValue = if (isFocused) 1.10f else 1f,
         animationSpec = spring(
             dampingRatio = 0.6f,  // 较高阻尼，减少回弹
             stiffness = 400f     // 较高刚度，更快响应
@@ -121,13 +122,13 @@ private fun FilterOptionItem(
     
     // 背景颜色
     val backgroundColor = when {
-        isFocused -> Color.White                      // 聚焦: 白色
+        isFocused -> Color(0xFFFFD54F)                // 聚焦: 高对比黄色
         isSelected -> Color.White.copy(alpha = 0.2f) // 选中未聚焦: 半透明白
         else -> Color.Transparent                     // 默认: 透明
     }
     
     // 文字颜色
-    val textColor = if (isFocused) Color(0xFF0A0A0A) else Color.White
+    val textColor = if (isFocused) Color(0xFF171717) else Color.White
 
     Box(
         modifier = Modifier
@@ -135,6 +136,7 @@ private fun FilterOptionItem(
             .onFocusChanged { focusState -> isFocused = focusState.isFocused }
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .background(backgroundColor, RoundedCornerShape(16.dp))
+            .then(if (isFocused) Modifier.border(2.dp, Color.White, RoundedCornerShape(16.dp)) else Modifier)
             .clickable(onClick = onSelect)
             .height(30.dp)
             .padding(horizontal = 13.dp),
