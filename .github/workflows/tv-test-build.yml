@@ -15,6 +15,7 @@ on:
       - fix/tv-white-focus-live-grid-v2
       - fix/tv-focus-live-playback-v3
       - fix/tv-focus-playback-rollback-v4
+      - fix/player-panel-tab-focus-follow
 
 permissions:
   contents: read
