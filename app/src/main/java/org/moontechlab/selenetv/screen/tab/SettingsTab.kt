@@ -58,7 +58,7 @@ import org.moontechlab.selenetv.ui.DialogButton
 
 // ==================== 颜色常量 ====================
 private val ItemBgDefault = Color(0x14FFFFFF) // rgba(255, 255, 255, 0.08)
-private val ItemBgFocused = Color.White
+private val ItemBgFocused = Color(0xFFFFD54F)
 private val TextDefault = Color.White
 private val TextFocused = Color(0xFF0A0A0A) // 聚焦时深色
 private val TextGray = Color(0xFF888888)   // 值文字灰色
@@ -1714,6 +1714,12 @@ private fun SettingRow(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .background(if (isFocused) focusFill else Color.Transparent)
+                .then(if (isFocused) Modifier.border(2.dp, Color.White, RoundedCornerShape(10.dp)) else Modifier)
+                .graphicsLayer {
+                    val scale = if (isFocused) 1.015f else 1f
+                    scaleX = scale
+                    scaleY = scale
+                }
                 .clickable(onClick = onClick)
                 .focusable()
                 .onFocusChanged { isFocused = it.isFocused }
