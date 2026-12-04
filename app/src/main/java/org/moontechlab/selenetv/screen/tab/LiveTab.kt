@@ -709,7 +709,7 @@ private fun ChannelCard(
                         if (isFocused) {
                             Modifier.border(
                                 width = 3.dp,
-                                color = Color(0xFFFFD54F),
+                                color = Color(0xFFFFFFFF),
                                 shape = RoundedCornerShape(cornerRadius)
                             )
                         } else Modifier
@@ -760,7 +760,7 @@ private fun ChannelCard(
                     .fillMaxWidth()
                     .then(if (isFocused) Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFFFD54F))
+                        .background(Color(0xFFFFFFFF))
                         .padding(horizontal = 6.dp, vertical = 2.dp) else Modifier)
             )
         }
