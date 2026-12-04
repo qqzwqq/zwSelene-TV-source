@@ -25,7 +25,7 @@ object PlayerFactory {
         fun exo(): VideoPlayer {
             val ds: DataSource.Factory =
                 if (userAgent != null) MediaHttp.dataSourceFactory(userAgent) else MediaHttp.dataSourceFactory
-            return PlayerController(context, ds, decode)
+            return PlayerController(context, ds, decode, isLiveStream = userAgent != null)
         }
         return when (type) {
             PlayerType.MPV -> try {

@@ -14,6 +14,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -28,9 +29,22 @@ class PlayerController(
     context: Context,
     dataSourceFactory: androidx.media3.datasource.DataSource.Factory = MediaHttp.dataSourceFactory,
     decodeMode: AppDataService.DecodeMode = AppDataService.DecodeMode.HARDWARE,
+    isLiveStream: Boolean = false,
 ) : VideoPlayer {
 
+    private val bufferConfig = PlaybackBufferPolicy.forStream(isLiveStream)
+    private val loadControl = DefaultLoadControl.Builder()
+        .setBufferDurationsMs(
+            bufferConfig.minBufferMs,
+            bufferConfig.maxBufferMs,
+            bufferConfig.bufferForPlaybackMs,
+            bufferConfig.bufferForPlaybackAfterRebufferMs,
+        )
+        .setPrioritizeTimeOverSizeThresholds(true)
+        .build()
+
     private val exo: ExoPlayer = ExoPlayer.Builder(context)
+        .setLoadControl(loadControl)
         .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
         .apply {
             // 软解：用把系统软件解码器排前的 RenderersFactory；硬解保持默认。
