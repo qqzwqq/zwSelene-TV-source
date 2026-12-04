@@ -104,7 +104,7 @@ fun LiveTab(
     val screenHeight = screenHeightDp.dp
     val screenHeightPx = with(density) { screenHeight.toPx() }
     // 动态计算卡片宽度
-    val availableWidth = screenWidthDp - HORIZONTAL_PADDING * 2
+    val availableWidth = screenWidthDp - HORIZONTAL_PADDING * 2 - 24 // 扣除网格面板左右各 12dp 内边距
     val cardWidthDp = ((availableWidth - CARD_GAP * (COLUMNS - 1)) / COLUMNS).dp
     val logoHeightDp = cardWidthDp / 2  // 2:1 比例
     val rowHeightDp = logoHeightDp + 8.dp + 18.dp + 10.dp
