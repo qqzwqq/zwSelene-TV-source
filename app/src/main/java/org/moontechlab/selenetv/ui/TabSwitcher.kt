@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
@@ -232,12 +233,13 @@ private fun TabButton(
     
     // 背景颜色和内容颜色
     val backgroundColor = when {
-        isFocused || isHovered -> Color.White // 遥控器聚焦或鼠标悬停：纯白色
-        isSelected && !hasAnyFocus -> Color.White.copy(alpha = 0.2f) // 选中且整个 TabSwitcher 无焦点：半透明白色
-        else -> Color.Transparent // 默认：透明
+        isFocused -> Color(0xFFFFD54F) // 遥控器焦点：高对比黄色
+        isHovered -> Color(0xFFFFD54F).copy(alpha = 0.78f) // 鼠标悬停：稍弱黄色
+        isSelected && !hasAnyFocus -> Color.White.copy(alpha = 0.2f) // 当前页面但焦点在内容区
+        else -> Color.Transparent
     }
-    
-    val contentColor = if (isFocused || isHovered) Color(0xFF0a0a0a) else Color.White
+
+    val contentColor = if (isFocused || isHovered) Color(0xFF171717) else Color.White
     
     Box(
         modifier = Modifier
@@ -268,6 +270,13 @@ private fun TabButton(
                 } else false
             }
             .background(backgroundColor, RoundedCornerShape(16.dp))
+            .then(
+                if (isFocused) Modifier.border(
+                    width = 2.dp,
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp)
+                ) else Modifier
+            )
             .clickable(onClick = onTabClick)
             .focusable()
     ) {
