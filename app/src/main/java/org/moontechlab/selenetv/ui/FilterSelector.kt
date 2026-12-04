@@ -56,9 +56,6 @@ fun FilterSelector(
         options.associate { it.key to FocusRequester() }
     }
     
-    // 追踪组件是否有焦点
-    var hadFocus by remember { mutableStateOf(false) }
-    
     Box(
         modifier = modifier
             .background(
@@ -66,14 +63,6 @@ fun FilterSelector(
                 shape = RoundedCornerShape(19.dp)
             )
             .padding(2.2.dp)
-            .focusRequester(focusRequester)
-            .onFocusChanged { focusState ->
-                // 当组件从无焦点变为有焦点时，请求焦点到当前选中项
-                if (!hadFocus && focusState.hasFocus) {
-                    focusRequesters[selectedKey]?.requestFocus()
-                }
-                hadFocus = focusState.hasFocus
-            }
             .focusGroup()
     ) {
         LazyRow(
@@ -89,7 +78,8 @@ fun FilterSelector(
                 FilterOptionItem(
                     option = option,
                     isSelected = option.key == selectedKey,
-                    focusRequester = focusRequesters[option.key]!!,
+                    // 外部入口必须直接绑定到真正可聚焦的选中项，不能绑定到非 focusable 的容器。
+                    focusRequester = if (option.key == selectedKey) focusRequester else focusRequesters[option.key]!!,
                     onSelect = { onSelect(option.key) }
                 )
             }
@@ -122,7 +112,7 @@ private fun FilterOptionItem(
     
     // 背景颜色
     val backgroundColor = when {
-        isFocused -> Color(0xFFFFD54F)                // 聚焦: 高对比黄色
+        isFocused -> Color.White                   // 聚焦: 白色高亮
         isSelected -> Color.White.copy(alpha = 0.2f) // 选中未聚焦: 半透明白
         else -> Color.Transparent                     // 默认: 透明
     }

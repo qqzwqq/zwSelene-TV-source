@@ -104,7 +104,7 @@ fun LiveTab(
     val screenHeight = screenHeightDp.dp
     val screenHeightPx = with(density) { screenHeight.toPx() }
     // 动态计算卡片宽度
-    val availableWidth = screenWidthDp - HORIZONTAL_PADDING * 2
+    val availableWidth = screenWidthDp - HORIZONTAL_PADDING * 2 - 24 // 扣除网格面板左右各 12dp 内边距
     val cardWidthDp = ((availableWidth - CARD_GAP * (COLUMNS - 1)) / COLUMNS).dp
     val logoHeightDp = cardWidthDp / 2  // 2:1 比例
     val rowHeightDp = logoHeightDp + 8.dp + 18.dp + 10.dp
@@ -135,7 +135,7 @@ fun LiveTab(
     // 行高 (px)
     val rowHeightPx = with(density) { rowHeightDp.toPx() }
     val rowGapPx = with(density) { ROW_GAP.dp.toPx() }
-    val topSpacerPx = with(density) { 64.dp.toPx() }
+    val topSpacerPx = with(density) { 92.dp.toPx() } // 64dp 顶部 + 14dp 筛选后间距 + 14dp 面板内边距
 
     // 计算滚动到指定行使其居中的目标位置
     fun calculateScrollTarget(rowIndex: Int): Int {
@@ -504,13 +504,17 @@ private fun LiveContentSection(
     val returnFocus = org.moontechlab.selenetv.screen.LocalDetailReturnFocus.current
     Column(
         modifier = Modifier
+            .fillMaxWidth()
+            // 频道网格容器保持透明，直接显示页面背景；仅保留内部间距。
+            // 不使用 clip，保留聚焦卡片放大动画的完整显示空间。
+            .padding(horizontal = 12.dp, vertical = 14.dp)
             .focusRequester(focusRequester)
             .focusRestorer {
                 if (returnFocus?.targetKey?.startsWith("live|") == true) returnFocus.requester
                 else FocusRequester.Default
             }
             .focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         if (!isLoading && errorMessage != null && rows.isEmpty()) {
             LiveErrorState(message = errorMessage, onRetry = onRetry)
@@ -682,13 +686,11 @@ private fun ChannelCard(
                 else Modifier
             )
             .clip(RoundedCornerShape(cornerRadius))
+            // clickable 自带 TV 可聚焦节点；先观察该节点，避免重复 focusable 造成焦点状态错位。
+            .onFocusChanged { focusState -> isFocused = focusState.isFocused }
             .clickable {
                 returnFocus?.setTarget(returnKey)
                 onClick()
-            }
-            .focusable()
-            .onFocusChanged { focusState ->
-                isFocused = focusState.isFocused
             }
             .graphicsLayer {
                 scaleX = scale
@@ -704,12 +706,12 @@ private fun ChannelCard(
                     .fillMaxWidth()
                     .height(logoHeight)
                     .clip(RoundedCornerShape(cornerRadius))
-                    .background(Color(0xFF1e1e1e))
+                    .background(Color(0xFF202833))
                     .then(
                         if (isFocused) {
                             Modifier.border(
                                 width = 3.dp,
-                                color = Color(0xFFFFD54F),
+                                color = Color(0xFFFFFFFF),
                                 shape = RoundedCornerShape(cornerRadius)
                             )
                         } else Modifier
@@ -760,7 +762,7 @@ private fun ChannelCard(
                     .fillMaxWidth()
                     .then(if (isFocused) Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFFFD54F))
+                        .background(Color(0xFFFFFFFF))
                         .padding(horizontal = 6.dp, vertical = 2.dp) else Modifier)
             )
         }

@@ -233,8 +233,8 @@ private fun TabButton(
     
     // 背景颜色和内容颜色
     val backgroundColor = when {
-        isFocused -> Color(0xFFFFD54F) // 遥控器焦点：高对比黄色
-        isHovered -> Color(0xFFFFD54F).copy(alpha = 0.78f) // 鼠标悬停：稍弱黄色
+        isFocused -> Color.White // 遥控器焦点：白色高亮
+        isHovered -> Color.White.copy(alpha = 0.72f) // 鼠标悬停：柔和白色高亮
         isSelected && !hasAnyFocus -> Color.White.copy(alpha = 0.2f) // 当前页面但焦点在内容区
         else -> Color.Transparent
     }
@@ -278,7 +278,6 @@ private fun TabButton(
                 ) else Modifier
             )
             .clickable(onClick = onTabClick)
-            .focusable()
     ) {
         Row(
             modifier = Modifier
