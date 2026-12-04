@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -233,14 +234,33 @@ private fun PanelTabItem(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val tabShape = RoundedCornerShape(9.dp)
+    val tabShape = RoundedCornerShape(10.dp)
+    // 焦点态必须明显区别于普通选中态：方向键移动时以品牌强调色整块反白，
+    // 并轻微放大 + 描边；即使电视画面较暗，也能一眼看清当前操作目标。
+    val tabScale by animateFloatAsState(
+        targetValue = if (focused) 1.10f else if (selected) 1.02f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "panel_tab_focus_scale",
+    )
+    val tabBackground = when {
+        focused -> Color(0xFFFFD54F)
+        selected -> Color.White.copy(alpha = 0.18f)
+        else -> Color.Transparent
+    }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // 点击与视觉层分离：外层使用 Foundation clickable 接收真实鼠标主键点击，
-        // 不再把点击同时交给 TV Surface 和 pointerInput 两套手势识别器。
+        // clickable 保留鼠标点击；焦点态由遥控器方向键与 TV 焦点系统驱动。
         Box(
             modifier = modifier
+                .graphicsLayer { scaleX = tabScale; scaleY = tabScale }
                 .clip(tabShape)
-                .background(if (focused || selected) Color.White else Color.Transparent)
+                .background(tabBackground)
+                .then(
+                    if (focused) Modifier.border(
+                        width = 2.dp,
+                        color = Color.White,
+                        shape = tabShape,
+                    ) else Modifier
+                )
                 .clickable { onFocused() }
                 .onFocusChanged {
                     focused = it.isFocused
@@ -263,11 +283,12 @@ private fun PanelTabItem(
             Text(
                 text = label,
                 color = when {
-                    focused || selected -> Color(0xFF0A0A0A)
-                    else -> Color.White.copy(alpha = 0.45f)
+                    focused -> Color(0xFF171717)
+                    selected -> Color.White
+                    else -> Color.White.copy(alpha = 0.62f)
                 },
-                fontSize = 17.sp,
-                fontWeight = if (selected || focused) FontWeight.W700 else FontWeight.W500,
+                fontSize = if (focused) 18.sp else 17.sp,
+                fontWeight = if (selected || focused) FontWeight.W800 else FontWeight.W500,
             )
         }
         Spacer(modifier = Modifier.height(5.dp))
