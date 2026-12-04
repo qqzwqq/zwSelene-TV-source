@@ -278,7 +278,6 @@ private fun TabButton(
                 ) else Modifier
             )
             .clickable(onClick = onTabClick)
-            .focusable()
     ) {
         Row(
             modifier = Modifier
