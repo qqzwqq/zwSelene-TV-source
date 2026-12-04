@@ -58,7 +58,7 @@ import org.moontechlab.selenetv.ui.DialogButton
 
 // ==================== 颜色常量 ====================
 private val ItemBgDefault = Color(0x14FFFFFF) // rgba(255, 255, 255, 0.08)
-private val ItemBgFocused = Color(0xFFFFD54F)
+private val ItemBgFocused = Color(0xFFFFFFFF)
 private val TextDefault = Color.White
 private val TextFocused = Color(0xFF0A0A0A) // 聚焦时深色
 private val TextGray = Color(0xFF888888)   // 值文字灰色
