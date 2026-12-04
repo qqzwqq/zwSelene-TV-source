@@ -122,7 +122,7 @@ private fun FilterOptionItem(
     
     // 背景颜色
     val backgroundColor = when {
-        isFocused -> Color(0xFFFFD54F)                // 聚焦: 高对比黄色
+        isFocused -> Color.White                   // 聚焦: 白色高亮
         isSelected -> Color.White.copy(alpha = 0.2f) // 选中未聚焦: 半透明白
         else -> Color.Transparent                     // 默认: 透明
     }
