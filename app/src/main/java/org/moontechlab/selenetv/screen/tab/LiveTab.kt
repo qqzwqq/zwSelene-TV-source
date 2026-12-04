@@ -709,7 +709,7 @@ private fun ChannelCard(
                         if (isFocused) {
                             Modifier.border(
                                 width = 3.dp,
-                                color = Color.White,
+                                color = Color(0xFFFFD54F),
                                 shape = RoundedCornerShape(cornerRadius)
                             )
                         } else Modifier
@@ -750,13 +750,18 @@ private fun ChannelCard(
             // 频道名称
             Text(
                 text = channel.name,
-                color = if (isFocused) Color(0xFF4CAF50) else Color.White,
+                color = if (isFocused) Color(0xFF171717) else Color.White,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.W500,
+                fontWeight = if (isFocused) FontWeight.W800 else FontWeight.W500,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isFocused) Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFFFFD54F))
+                        .padding(horizontal = 6.dp, vertical = 2.dp) else Modifier)
             )
         }
     }
