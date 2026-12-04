@@ -505,10 +505,8 @@ private fun LiveContentSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // 统一频道网格底板，避免页面底色透出造成暗红/不均匀观感。
+            // 频道网格容器保持透明，直接显示页面背景；仅保留内部间距。
             // 不使用 clip，保留聚焦卡片放大动画的完整显示空间。
-            .background(Color(0xFF151A22), RoundedCornerShape(18.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
             .padding(horizontal = 12.dp, vertical = 14.dp)
             .focusRequester(focusRequester)
             .focusRestorer {
