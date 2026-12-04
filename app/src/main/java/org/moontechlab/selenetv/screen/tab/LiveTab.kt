@@ -135,7 +135,7 @@ fun LiveTab(
     // 行高 (px)
     val rowHeightPx = with(density) { rowHeightDp.toPx() }
     val rowGapPx = with(density) { ROW_GAP.dp.toPx() }
-    val topSpacerPx = with(density) { 64.dp.toPx() }
+    val topSpacerPx = with(density) { 92.dp.toPx() } // 64dp 顶部 + 14dp 筛选后间距 + 14dp 面板内边距
 
     // 计算滚动到指定行使其居中的目标位置
     fun calculateScrollTarget(rowIndex: Int): Int {
@@ -504,13 +504,19 @@ private fun LiveContentSection(
     val returnFocus = org.moontechlab.selenetv.screen.LocalDetailReturnFocus.current
     Column(
         modifier = Modifier
+            .fillMaxWidth()
+            // 统一频道网格底板，避免页面底色透出造成暗红/不均匀观感。
+            // 不使用 clip，保留聚焦卡片放大动画的完整显示空间。
+            .background(Color(0xFF151A22), RoundedCornerShape(18.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 12.dp, vertical = 14.dp)
             .focusRequester(focusRequester)
             .focusRestorer {
                 if (returnFocus?.targetKey?.startsWith("live|") == true) returnFocus.requester
                 else FocusRequester.Default
             }
             .focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(ROW_GAP.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         if (!isLoading && errorMessage != null && rows.isEmpty()) {
             LiveErrorState(message = errorMessage, onRetry = onRetry)
@@ -704,7 +710,7 @@ private fun ChannelCard(
                     .fillMaxWidth()
                     .height(logoHeight)
                     .clip(RoundedCornerShape(cornerRadius))
-                    .background(Color(0xFF1e1e1e))
+                    .background(Color(0xFF202833))
                     .then(
                         if (isFocused) {
                             Modifier.border(
