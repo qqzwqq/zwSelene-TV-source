@@ -262,6 +262,9 @@ private fun PanelTabItem(
                     ) else Modifier
                 )
                 .clickable { onFocused() }
+                // TV 遥控器必须有明确的焦点目标；显式 focusable 避免仅更新 selected 状态，
+                // 但焦点仍停留在旧标签/内容节点，导致高亮看起来固定不动。
+                .focusable()
                 .onFocusChanged {
                     focused = it.isFocused
                     if (it.isFocused) onFocused()
