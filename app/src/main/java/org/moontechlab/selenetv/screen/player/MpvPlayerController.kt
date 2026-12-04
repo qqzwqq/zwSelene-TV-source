@@ -84,6 +84,10 @@ class MpvPlayerController(
         mpv.setOptionString("vo", "gpu")
         mpv.setOptionString("gpu-context", "android")
         mpv.setOptionString("tls-verify", "no")
+        // Some HLS hosts reply with Content-Encoding: zstd even though the bundled FFmpeg
+        // HTTP layer cannot decode it ("Unknown content coding: zstd"). Ask for an
+        // uncompressed response so playlists and segments remain readable by libavformat.
+        mpv.setOptionString("http-header-fields", "Accept-Encoding: identity")
         mpv.setOptionString("ytdl", "no")
         when (decodeMode) {
             AppDataService.DecodeMode.HARDWARE -> {
