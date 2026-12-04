@@ -19,14 +19,18 @@ fun resolveEffectivePlayerType(requested: PlayerType, sdkInt: Int): PlayerType =
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object PlayerFactory {
+    /** 直播 MPV 起播失败/长时间无首帧时使用的兼容后备；点播仍按用户选择的播放器运行。 */
+    fun createExoPlayer(context: Context, userAgent: String? = null): VideoPlayer {
+        val decode = AppDataService.getDecodeModeSync()
+        val ds: DataSource.Factory =
+            if (userAgent != null) MediaHttp.dataSourceFactory(userAgent) else MediaHttp.dataSourceFactory
+        return PlayerController(context, ds, decode)
+    }
+
     fun create(context: Context, userAgent: String? = null): VideoPlayer {
         val decode = AppDataService.getDecodeModeSync()
         val type = resolveEffectivePlayerType(AppDataService.getPlayerTypeSync(), Build.VERSION.SDK_INT)
-        fun exo(): VideoPlayer {
-            val ds: DataSource.Factory =
-                if (userAgent != null) MediaHttp.dataSourceFactory(userAgent) else MediaHttp.dataSourceFactory
-            return PlayerController(context, ds, decode)
-        }
+        fun exo(): VideoPlayer = createExoPlayer(context, userAgent)
         return when (type) {
             PlayerType.MPV -> try {
                 MpvPlayerController(context, userAgent, decode)
