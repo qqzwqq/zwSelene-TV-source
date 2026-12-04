@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -138,6 +139,7 @@ private fun FilterOptionItem(
             .background(backgroundColor, RoundedCornerShape(16.dp))
             .then(if (isFocused) Modifier.border(2.dp, Color.White, RoundedCornerShape(16.dp)) else Modifier)
             .clickable(onClick = onSelect)
+            .focusable()
             .height(30.dp)
             .padding(horizontal = 13.dp),
         contentAlignment = Alignment.Center
