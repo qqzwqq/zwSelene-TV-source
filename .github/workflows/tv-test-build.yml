@@ -12,6 +12,7 @@ on:
       - fix/player-panel-mouse-live-highlight-v9
       - fix/home-recommendation-clicks
       - fix/tv-white-focus-live-grid
+      - fix/tv-white-focus-live-grid-v2
 
 permissions:
   contents: read
