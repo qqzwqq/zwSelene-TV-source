@@ -72,7 +72,8 @@ private val LiveGreen = Color(0xFF4CAF50)
 @Composable
 fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val controller: VideoPlayer = remember { PlayerFactory.create(context, launch.source.ua) }
+    var controller by remember { mutableStateOf<VideoPlayer>(PlayerFactory.create(context, launch.source.ua)) }
+    var didFallbackToExo by remember { mutableStateOf(false) }
 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     var currentChannel by remember { mutableStateOf(launch.channel) }
@@ -114,6 +115,20 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         wake()
     }
 
+    // MPV 优化参数/硬解在部分电视芯片或直播协议上可能无法首帧解码。
+    // 直播专用自动回退到 Media3 ExoPlayer；点播播放器选择不受影响。
+    fun fallbackToExoPlayer(): Boolean {
+        if (controller !is MpvPlayerController || didFallbackToExo) return false
+        val previous = controller
+        val fallback = PlayerFactory.createExoPlayer(context, launch.source.ua)
+        didFallbackToExo = true
+        controller = fallback
+        previous.release()
+        fallback.load(currentChannel.url, 0)
+        stalled = false
+        return true
+    }
+
     LaunchedEffect(Unit) {
         controller.load(currentChannel.url, 0)
     }
@@ -126,7 +141,7 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
     }
 
     LaunchedEffect(controller.error) {
-        if (controller.error != null) {
+        if (controller.error != null && !fallbackToExoPlayer()) {
             controlsVisible = true
             panelOpen = true
         }
@@ -137,9 +152,12 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         if (controller.isBuffering && !controller.isPlaying) {
             delay(LIVE_STALL_TIMEOUT_MS)
             if (controller.isBuffering && !controller.isPlaying && controller.error == null) {
-                stalled = true
-                controlsVisible = true
-                panelOpen = true
+                // MPV 18 秒仍无首帧时自动用 ExoPlayer 重试一次，避免把可播放源误判成死链。
+                if (!fallbackToExoPlayer()) {
+                    stalled = true
+                    controlsVisible = true
+                    panelOpen = true
+                }
             }
         }
     }
