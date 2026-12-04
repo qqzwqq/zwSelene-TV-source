@@ -1720,9 +1720,9 @@ private fun SettingRow(
                     scaleX = scale
                     scaleY = scale
                 }
-                .clickable(onClick = onClick)
-                .focusable()
+                // clickable 自带焦点目标；观察器放在它前面，避免额外 focusable 产生嵌套焦点节点。
                 .onFocusChanged { isFocused = it.isFocused }
+                .clickable(onClick = onClick)
         ) {
             Row(
                 modifier = Modifier
