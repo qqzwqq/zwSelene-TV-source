@@ -682,6 +682,15 @@ private fun ChannelCard(
                 else Modifier
             )
             .clip(RoundedCornerShape(cornerRadius))
+            // 遥控器焦点覆盖整张频道卡片，而不只强调台标和标题
+            .background(if (isFocused) Color(0xFF168CCB) else Color.Transparent)
+            .then(
+                if (isFocused) Modifier.border(
+                    width = 2.dp,
+                    color = Color(0xFF8FE3FF),
+                    shape = RoundedCornerShape(cornerRadius)
+                ) else Modifier
+            )
             .clickable {
                 returnFocus?.setTarget(returnKey)
                 onClick()
@@ -709,7 +718,7 @@ private fun ChannelCard(
                         if (isFocused) {
                             Modifier.border(
                                 width = 3.dp,
-                                color = Color(0xFFFFD54F),
+                                color = Color(0xFF8FE3FF),
                                 shape = RoundedCornerShape(cornerRadius)
                             )
                         } else Modifier
@@ -760,7 +769,7 @@ private fun ChannelCard(
                     .fillMaxWidth()
                     .then(if (isFocused) Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFFFD54F))
+                        .background(Color(0xFF8FE3FF))
                         .padding(horizontal = 6.dp, vertical = 2.dp) else Modifier)
             )
         }
