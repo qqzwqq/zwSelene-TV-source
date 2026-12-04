@@ -688,13 +688,11 @@ private fun ChannelCard(
                 else Modifier
             )
             .clip(RoundedCornerShape(cornerRadius))
+            // clickable 自带 TV 可聚焦节点；先观察该节点，避免重复 focusable 造成焦点状态错位。
+            .onFocusChanged { focusState -> isFocused = focusState.isFocused }
             .clickable {
                 returnFocus?.setTarget(returnKey)
                 onClick()
-            }
-            .focusable()
-            .onFocusChanged { focusState ->
-                isFocused = focusState.isFocused
             }
             .graphicsLayer {
                 scaleX = scale
