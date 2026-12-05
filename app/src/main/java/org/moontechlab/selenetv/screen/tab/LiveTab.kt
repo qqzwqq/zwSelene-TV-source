@@ -5,7 +5,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.focusGroup
@@ -707,15 +706,7 @@ private fun ChannelCard(
                     .height(logoHeight)
                     .clip(RoundedCornerShape(cornerRadius))
                     .background(Color(0xFF202833))
-                    .then(
-                        if (isFocused) {
-                            Modifier.border(
-                                width = 3.dp,
-                                color = Color(0xFFFFFFFF),
-                                shape = RoundedCornerShape(cornerRadius)
-                            )
-                        } else Modifier
-                    ),
+                    // 选中时不再绘制白色边框，避免台标下方出现突兀白线。
                 contentAlignment = Alignment.Center
             ) {
                 if (channel.logo.isNotEmpty()) {
@@ -728,13 +719,9 @@ private fun ChannelCard(
                         contentDescription = channel.name,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(if (isFocused) 3.dp else 0.dp)
-                            .clip(
-                                RoundedCornerShape(
-                                    if (isFocused) (cornerRadius.value * 0.67f).dp else cornerRadius
-                                )
-                            )
-                            .padding(16.dp),
+                            .clip(RoundedCornerShape(cornerRadius))
+                            // 焦点只放大台标本身：选中时内边距缩小，频道 Logo 更醒目。
+                            .padding(if (isFocused) 8.dp else 16.dp),
                         contentScale = ContentScale.Fit
                     )
                 } else {
@@ -752,18 +739,14 @@ private fun ChannelCard(
             // 频道名称
             Text(
                 text = channel.name,
-                color = if (isFocused) Color(0xFF171717) else Color.White,
+                color = Color.White,
                 fontSize = 13.sp,
-                fontWeight = if (isFocused) FontWeight.W800 else FontWeight.W500,
+                // 选中时仅略微加粗文字，不再使用白色高亮底框。
+                fontWeight = if (isFocused) FontWeight.W700 else FontWeight.W500,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (isFocused) Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFFFFFFF))
-                        .padding(horizontal = 6.dp, vertical = 2.dp) else Modifier)
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
