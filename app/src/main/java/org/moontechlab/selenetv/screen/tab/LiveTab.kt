@@ -705,8 +705,8 @@ private fun ChannelCard(
                     .fillMaxWidth()
                     .height(logoHeight)
                     .clip(RoundedCornerShape(cornerRadius))
-                    .background(Color(0xFF202833))
-                    // 选中时不再绘制白色边框，避免台标下方出现突兀白线。
+                    .background(Color(0xFF202833)),
+                // 选中时不再绘制白色边框，避免台标下方出现突兀白线。
                 contentAlignment = Alignment.Center
             ) {
                 if (channel.logo.isNotEmpty()) {
