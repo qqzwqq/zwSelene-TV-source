@@ -76,6 +76,9 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     var currentChannel by remember { mutableStateOf(launch.channel) }
+    var lineIndex by remember { mutableIntStateOf(0) }
+    var routesOpen by remember { mutableStateOf(false) }
+    val routeFocus = remember { FocusRequester() }
     var controlsVisible by remember { mutableStateOf(true) }
     var panelOpen by remember { mutableStateOf(false) }
     var stalled by remember { mutableStateOf(false) }
@@ -108,6 +111,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
 
     fun pickChannel(channel: LiveChannel) {
         currentChannel = channel
+        lineIndex = 0
+        routesOpen = false
         stalled = false
         controller.load(channel.url, 0)
         panelOpen = false
@@ -125,18 +130,39 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         }
     }
 
-    LaunchedEffect(controller.error) {
+    fun pickRoute(index: Int) {
+        lineIndex = index
+        stalled = false
+        routesOpen = false
+        controller.load(currentChannel.urls[index], 0)
+        wake()
+    }
+
+    LaunchedEffect(routesOpen) {
+        if (routesOpen) routeFocus.requestFocus()
+        else runCatching { osdFocus.requestFocus() }
+    }
+
+    LaunchedEffect(controller.error, lineIndex, currentChannel) {
         if (controller.error != null) {
+            if (lineIndex + 1 < currentChannel.urls.size) {
+                pickRoute(lineIndex + 1)
+                return@LaunchedEffect
+            }
             controlsVisible = true
             panelOpen = true
         }
     }
 
-    LaunchedEffect(controller.isBuffering, controller.isPlaying, currentChannel) {
+    LaunchedEffect(controller.isBuffering, controller.isPlaying, currentChannel, lineIndex) {
         stalled = false
         if (controller.isBuffering && !controller.isPlaying) {
             delay(LIVE_STALL_TIMEOUT_MS)
             if (controller.isBuffering && !controller.isPlaying && controller.error == null) {
+                if (lineIndex + 1 < currentChannel.urls.size) {
+                    pickRoute(lineIndex + 1)
+                    return@LaunchedEffect
+                }
                 stalled = true
                 controlsVisible = true
                 panelOpen = true
@@ -156,8 +182,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         onDispose { keepScreenOnView.keepScreenOn = false }
     }
 
-    LaunchedEffect(controlsVisible, isPlaying, panelOpen, interactionTick) {
-        if (controlsVisible && isPlaying && !panelOpen) {
+    LaunchedEffect(controlsVisible, isPlaying, panelOpen, routesOpen, interactionTick) {
+        if (controlsVisible && isPlaying && !panelOpen && !routesOpen) {
             delay(LIVE_AUTO_HIDE_MS)
             controlsVisible = false
         }
@@ -207,6 +233,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
     BackHandler(enabled = !panelOpen && !controlsVisible) {
         if (backExitArmed) onExit() else backExitArmed = true
     }
+
+    BackHandler(enabled = routesOpen) { routesOpen = false; wake() }
 
     Box(
         modifier = modifier
@@ -331,6 +359,7 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                         onWake = { wake() },
                         onToggle = { togglePlay() },
                         onOpenPanel = { openPanel() },
+                        onOpenRoutes = if (currentChannel.urls.size > 1) ({ routesOpen = true; panelOpen = false; wake() }) else null,
                     )
                     if (!panelOpen) {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -373,6 +402,34 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
             }
         }
 
+        if (controlsVisible && !panelOpen && currentChannel.urls.size > 1) {
+            androidx.tv.material3.Button(
+                onClick = { routesOpen = true; wake() },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 12.dp),
+            ) {
+                Text("⇄  ${lineIndex + 1}/${currentChannel.urls.size}")
+            }
+        }
+        if (routesOpen) {
+            Column(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 70.dp)
+                    .background(Color(0xEE202020), RoundedCornerShape(12.dp)).padding(12.dp)
+                    .height(240.dp),
+            ) {
+                Text("选择直播线路", color = Color.White)
+                androidx.compose.foundation.lazy.LazyColumn {
+                    items(currentChannel.urls.size) { index ->
+                        androidx.tv.material3.Button(
+                            onClick = { pickRoute(index) },
+                            modifier = if (index == 0) Modifier.focusRequester(routeFocus) else Modifier,
+                        ) {
+                            Text("线路 ${index + 1}" + if (index == lineIndex) " ✓" else "")
+                        }
+                    }
+                }
+            }
+        }
+
         // 二次返回退出提示（自绘，不用系统 Toast）
         BackExitHint(
             visible = backExitArmed,
@@ -390,6 +447,7 @@ private fun LiveOsd(
     onWake: () -> Unit,
     onToggle: () -> Unit,
     onOpenPanel: () -> Unit,
+    onOpenRoutes: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -416,6 +474,9 @@ private fun LiveOsd(
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                         onToggle()
                         true
+                    }
+                    Key.DirectionRight -> {
+                        if (onOpenRoutes != null) { onOpenRoutes(); true } else false
                     }
                     Key.DirectionDown -> {
                         onOpenPanel()
