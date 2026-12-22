@@ -9,8 +9,11 @@ data class LiveChannel(
     val name: String,
     val logo: String = "",
     val group: String = "",
-    val url: String
-)
+    val url: String,
+    val alternateUrls: List<String> = emptyList()
+) {
+    val urls: List<String> get() = listOf(url) + alternateUrls
+}
 
 /**
  * 直播频道分组
