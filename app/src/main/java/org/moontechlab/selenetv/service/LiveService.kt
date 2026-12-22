@@ -226,7 +226,16 @@ object LiveService {
             i++
         }
 
-        return channels
+        val merged = linkedMapOf<String, LiveChannel>()
+        for (channel in channels) {
+            val key = channel.name.trim().lowercase().filterNot { it.isWhitespace() }
+            val previous = merged[key]
+            if (previous == null) merged[key] = channel
+            else if (channel.url !in previous.urls) {
+                merged[key] = previous.copy(alternateUrls = previous.alternateUrls + channel.url)
+            }
+        }
+        return merged.values.toList()
     }
 
     /**
