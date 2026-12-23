@@ -402,14 +402,6 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
             }
         }
 
-        if (controlsVisible && !panelOpen && currentChannel.urls.size > 1) {
-            androidx.tv.material3.Button(
-                onClick = { routesOpen = true; wake() },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 12.dp),
-            ) {
-                Text("⇄  ${lineIndex + 1}/${currentChannel.urls.size}")
-            }
-        }
         if (routesOpen) {
             Column(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 70.dp)
@@ -505,13 +497,63 @@ private fun LiveOsd(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color.White.copy(alpha = 0.10f))
-                .padding(horizontal = 13.dp, vertical = 7.dp),
         ) {
-            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(LiveGreen))
-            Text(text = "LIVE", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.W800)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
+            ) {
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(LiveGreen))
+                Text(text = "LIVE", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.W800)
+            }
+            if (onOpenRoutes != null) {
+                var routesFocused by remember { mutableStateOf(false) }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.White.copy(alpha = if (routesFocused) 0.22f else 0.10f))
+                        .then(
+                            if (routesFocused) Modifier.border(
+                                1.dp,
+                                Color.White.copy(alpha = 0.85f),
+                                RoundedCornerShape(999.dp),
+                            ) else Modifier.border(
+                                1.dp,
+                                Color.White.copy(alpha = 0.18f),
+                                RoundedCornerShape(999.dp),
+                            ),
+                        )
+                        .clickable { onOpenRoutes() }
+                        .mouseClickable { onOpenRoutes() }
+                        .onFocusChanged { routesFocused = it.isFocused }
+                        .onKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown &&
+                                (event.key == Key.DirectionCenter || event.key == Key.Enter ||
+                                    event.key == Key.NumPadEnter)
+                            ) {
+                                onOpenRoutes()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        .focusable()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(text = "⇄", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.W600)
+                    Text(
+                        text = "多线路",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.W700,
+                    )
+                }
+            }
         }
     }
 }
