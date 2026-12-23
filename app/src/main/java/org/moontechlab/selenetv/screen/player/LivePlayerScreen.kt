@@ -79,6 +79,9 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     var currentChannel by remember { mutableStateOf(launch.channel) }
     var lineIndex by remember { mutableIntStateOf(0) }
+    var aspectOpen by remember { mutableStateOf(false) }
+    var resizeMode by remember { mutableStateOf(VideoResizeMode.FIT) }
+    LaunchedEffect(resizeMode) { controller.resizeMode = resizeMode }
     var routesOpen by remember { mutableStateOf(false) }
     val routeFocus = remember { FocusRequester() }
     var controlsVisible by remember { mutableStateOf(true) }
@@ -140,8 +143,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         wake()
     }
 
-    LaunchedEffect(routesOpen) {
-        if (routesOpen) routeFocus.requestFocus()
+    LaunchedEffect(routesOpen, aspectOpen) {
+        if (routesOpen || aspectOpen) routeFocus.requestFocus()
         else runCatching { osdFocus.requestFocus() }
     }
 
@@ -184,8 +187,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         onDispose { keepScreenOnView.keepScreenOn = false }
     }
 
-    LaunchedEffect(controlsVisible, isPlaying, panelOpen, routesOpen, interactionTick) {
-        if (controlsVisible && isPlaying && !panelOpen && !routesOpen) {
+    LaunchedEffect(controlsVisible, isPlaying, panelOpen, routesOpen, aspectOpen, interactionTick) {
+        if (controlsVisible && isPlaying && !panelOpen && !routesOpen && !aspectOpen) {
             delay(LIVE_AUTO_HIDE_MS)
             controlsVisible = false
         }
@@ -236,7 +239,7 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
         if (backExitArmed) onExit() else backExitArmed = true
     }
 
-    BackHandler(enabled = routesOpen) { routesOpen = false; wake() }
+    BackHandler(enabled = routesOpen || aspectOpen) { routesOpen = false; aspectOpen = false; wake() }
 
     Box(
         modifier = modifier
@@ -362,7 +365,8 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                         onToggle = { togglePlay() },
                         onOpenPanel = { openPanel() },
                         routeLabel = "${lineIndex + 1}/${currentChannel.urls.size}",
-                        onOpenRoutes = if (currentChannel.urls.size > 1) ({ routesOpen = true; panelOpen = false; wake() }) else null,
+                        onOpenAspect = { routesOpen = false; aspectOpen = true; panelOpen = false; wake() },
+                        onOpenRoutes = if (currentChannel.urls.size > 1) ({ aspectOpen = false; routesOpen = true; panelOpen = false; wake() }) else null,
                     )
                     if (!panelOpen) {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -405,7 +409,7 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
             }
         }
 
-        if (routesOpen) {
+        if (routesOpen || aspectOpen) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -419,7 +423,7 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 Text(
-                    text = "选择直播线路",
+                    text = if (aspectOpen) "画面比例" else "选择直播线路",
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.W700,
@@ -428,7 +432,9 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                 androidx.compose.foundation.lazy.LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    items(currentChannel.urls.size) { index ->
+                    items(if (aspectOpen) 3 else currentChannel.urls.size) { index ->
+                        val selected = if (aspectOpen) index == resizeMode.ordinal else index == lineIndex
+                        val choose = { if (aspectOpen) { resizeMode = VideoResizeMode.values()[index]; aspectOpen = false; wake() } else pickRoute(index) }
                         var itemFocused by remember(index) { mutableStateOf(false) }
                         Row(
                             modifier = Modifier
@@ -438,7 +444,7 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                                 .background(
                                     Color.White.copy(
                                         alpha = when {
-                                            index == lineIndex -> 0.22f
+                                            selected -> 0.22f
                                             itemFocused -> 0.16f
                                             else -> 0.07f
                                         },
@@ -447,19 +453,19 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                                 .border(
                                     1.dp,
                                     Color.White.copy(
-                                        alpha = if (index == lineIndex || itemFocused) 0.48f else 0.12f,
+                                        alpha = if (selected || itemFocused) 0.48f else 0.12f,
                                     ),
                                     RoundedCornerShape(10.dp),
                                 )
-                                .clickable { pickRoute(index) }
-                                .mouseClickable { pickRoute(index) }
+                                .clickable { choose() }
+                                .mouseClickable { choose() }
                                 .onFocusChanged { itemFocused = it.isFocused }
                                 .onKeyEvent { event ->
                                     if (event.type == KeyEventType.KeyDown &&
                                         (event.key == Key.DirectionCenter || event.key == Key.Enter ||
                                             event.key == Key.NumPadEnter)
                                     ) {
-                                        pickRoute(index)
+                                        choose()
                                         true
                                     } else {
                                         false
@@ -472,12 +478,12 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "线路 ${index + 1}",
+                                text = if (aspectOpen) listOf("适应", "铺满", "拉伸")[index] else "线路 ${index + 1}",
                                 color = Color.White,
                                 fontSize = 13.sp,
-                                fontWeight = if (index == lineIndex) FontWeight.W700 else FontWeight.W500,
+                                fontWeight = if (selected) FontWeight.W700 else FontWeight.W500,
                             )
-                            if (index == lineIndex) {
+                            if (selected) {
                                 Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.W800)
                             }
                         }
@@ -504,6 +510,7 @@ private fun LiveOsd(
     onToggle: () -> Unit,
     onOpenPanel: () -> Unit,
     routeLabel: String,
+    onOpenAspect: () -> Unit,
     onOpenRoutes: (() -> Unit)? = null,
 ) {
     Row(
@@ -533,6 +540,9 @@ private fun LiveOsd(
                         true
                     }
                     Key.DirectionRight -> {
+                        onOpenAspect(); true
+                    }
+                    Key.DirectionLeft -> {
                         if (onOpenRoutes != null) { onOpenRoutes(); true } else false
                     }
                     Key.DirectionDown -> {
@@ -573,6 +583,17 @@ private fun LiveOsd(
             ) {
                 Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(LiveGreen))
                 Text(text = "LIVE", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.W800)
+            }
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .clickable { onOpenAspect() }
+                    .mouseClickable { onOpenAspect() }
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("比例", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.W700)
             }
             if (onOpenRoutes != null) {
                 var routesFocused by remember { mutableStateOf(false) }
