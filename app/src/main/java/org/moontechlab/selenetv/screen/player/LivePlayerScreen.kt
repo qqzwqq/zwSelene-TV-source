@@ -359,6 +359,7 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
                         onWake = { wake() },
                         onToggle = { togglePlay() },
                         onOpenPanel = { openPanel() },
+                        routeLabel = "${lineIndex + 1}/${currentChannel.urls.size}",
                         onOpenRoutes = if (currentChannel.urls.size > 1) ({ routesOpen = true; panelOpen = false; wake() }) else null,
                     )
                     if (!panelOpen) {
@@ -439,6 +440,7 @@ private fun LiveOsd(
     onWake: () -> Unit,
     onToggle: () -> Unit,
     onOpenPanel: () -> Unit,
+    routeLabel: String,
     onOpenRoutes: (() -> Unit)? = null,
 ) {
     Row(
@@ -547,7 +549,7 @@ private fun LiveOsd(
                 ) {
                     Text(text = "⇄", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.W600)
                     Text(
-                        text = "多线路",
+                        text = routeLabel,
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.W700,
