@@ -406,18 +406,79 @@ fun LivePlayerScreen(launch: LiveLaunch, onExit: () -> Unit, modifier: Modifier 
 
         if (routesOpen) {
             Column(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 70.dp)
-                    .background(Color(0xEE202020), RoundedCornerShape(12.dp)).padding(12.dp)
-                    .height(240.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 24.dp, bottom = 70.dp)
+                    .width(220.dp)
+                    .heightIn(max = 280.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xB8202833))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Text("选择直播线路", color = Color.White)
-                androidx.compose.foundation.lazy.LazyColumn {
+                Text(
+                    text = "选择直播线路",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.W700,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                )
+                androidx.compose.foundation.lazy.LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
                     items(currentChannel.urls.size) { index ->
-                        androidx.tv.material3.Button(
-                            onClick = { pickRoute(index) },
-                            modifier = if (index == 0) Modifier.focusRequester(routeFocus) else Modifier,
+                        var itemFocused by remember(index) { mutableStateOf(false) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Color.White.copy(
+                                        alpha = when {
+                                            index == lineIndex -> 0.22f
+                                            itemFocused -> 0.16f
+                                            else -> 0.07f
+                                        },
+                                    ),
+                                )
+                                .border(
+                                    1.dp,
+                                    Color.White.copy(
+                                        alpha = if (index == lineIndex || itemFocused) 0.48f else 0.12f,
+                                    ),
+                                    RoundedCornerShape(10.dp),
+                                )
+                                .clickable { pickRoute(index) }
+                                .mouseClickable { pickRoute(index) }
+                                .onFocusChanged { itemFocused = it.isFocused }
+                                .onKeyEvent { event ->
+                                    if (event.type == KeyEventType.KeyDown &&
+                                        (event.key == Key.DirectionCenter || event.key == Key.Enter ||
+                                            event.key == Key.NumPadEnter)
+                                    ) {
+                                        pickRoute(index)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                .then(if (index == 0) Modifier.focusRequester(routeFocus) else Modifier)
+                                .focusable()
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("线路 ${index + 1}" + if (index == lineIndex) " ✓" else "")
+                            Text(
+                                text = "线路 ${index + 1}",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = if (index == lineIndex) FontWeight.W700 else FontWeight.W500,
+                            )
+                            if (index == lineIndex) {
+                                Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.W800)
+                            }
                         }
                     }
                 }
@@ -546,7 +607,7 @@ private fun LiveOsd(
                             }
                         }
                         .focusable()
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
                 ) {
                     Text(text = "⇄", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.W600)
                     Text(
