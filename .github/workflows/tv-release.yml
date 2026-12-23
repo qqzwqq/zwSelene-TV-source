@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "Release 标签，必须与 app/build.gradle.kts 中的 versionName 一致，例如 v1.4.6"
         required: true
-        default: "v1.4.6"
+        default: "v1.4.21"
         type: string
       release_name:
         description: "Release 标题"
@@ -16,7 +16,7 @@ on:
       release_body:
         description: "更新说明"
         required: false
-        default: "TV 版更新。"
+        default: "新增直播频道聚合与线路选择功能；新增直播画面比例切换（适应、铺满、拉伸），比例入口改为图标；优化遥控器操作与菜单交互。"
         type: string
 
 permissions:
