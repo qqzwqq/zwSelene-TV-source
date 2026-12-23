@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -586,14 +587,20 @@ private fun LiveOsd(
             }
             Row(
                 modifier = Modifier
+                    .size(38.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color.White.copy(alpha = 0.10f))
                     .clickable { onOpenAspect() }
-                    .mouseClickable { onOpenAspect() }
-                    .padding(horizontal = 13.dp, vertical = 7.dp),
+                    .mouseClickable { onOpenAspect() },
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Text("比例", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.W700)
+                Icon(
+                    imageVector = Icons.Default.AspectRatio,
+                    contentDescription = "画面比例",
+                    tint = Color.White,
+                    modifier = Modifier.size(21.dp),
+                )
             }
             if (onOpenRoutes != null) {
                 var routesFocused by remember { mutableStateOf(false) }
